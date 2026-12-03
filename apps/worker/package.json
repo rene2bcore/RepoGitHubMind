@@ -16,8 +16,8 @@
     "@rgm/search": "workspace:*",
     "@rgm/shared": "workspace:*",
     "dotenv": "^17.4.2",
-    "drizzle-orm": "^0.45.2",
-    "tsx": "^4.23.13"
+    "drizzle-orm": "^0.45.4",
+    "tsx": "^4.23.15"
   },
   "devDependencies": {
     "@rgm/config": "workspace:*",
