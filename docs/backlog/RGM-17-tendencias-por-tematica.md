@@ -3,7 +3,7 @@
 **Identificador:** `RGM-17`
 **Épica:** RGM-1
 **Traza:** prompt maestro §27, §34, §55 (descubrimiento con GitHub Search, repositorios en tendencia), adelantado por [ADR-0014](../adr/0014-descubrimiento-adelantado-sin-oauth.md)
-**Prioridad:** should-have · **Entrega:** final si cabe · **Spec:** [`specs/discovery`](../specs/discovery/spec.md), sin requisitos todavía
+**Prioridad:** should-have · **Entrega:** final si cabe · **Spec:** [`specs/discovery`](../specs/discovery/spec.md), requisitos «Descubrimiento diario», «Tendencias como en GitHub», «Por temática, las que sigo primero», «Guardar desde las tendencias», «Coste acotado», «Mi biblioteca por temática» y «La pantalla de tendencias»
 
 ## Historia
 

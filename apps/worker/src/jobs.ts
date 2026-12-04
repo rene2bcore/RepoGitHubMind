@@ -1,6 +1,7 @@
 import { SpanStatusCode, trace } from '@rgm/shared/otel'
 import { claimJob, completeJob, failJob, type Job } from '@rgm/db'
 import { analyzeRepositoryJob } from './analyze'
+import { discoverTrendingJob } from './discover'
 import { generateEmbeddingJob } from './embed'
 import { refreshRepositoryJob } from './refresh'
 import { importRepositoryJob, syncGitHubStarsJob } from './stars'
@@ -20,6 +21,7 @@ const handlers: Record<string, Handler> = {
   SYNC_GITHUB_STARS: (job) => syncGitHubStarsJob(job),
   IMPORT_REPOSITORY: (job) => importRepositoryJob(job),
   REFRESH_REPOSITORY: (job) => refreshRepositoryJob(job),
+  DISCOVER_TRENDING: (job) => discoverTrendingJob(job),
 }
 
 /**

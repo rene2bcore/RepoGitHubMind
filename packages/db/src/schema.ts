@@ -109,6 +109,7 @@ export const JOB_TYPE_VALUES = [
   'REFRESH_REPOSITORY',
   'BULK_IMPORT',
   'SYNC_GITHUB_STARS',
+  'DISCOVER_TRENDING',
 ] as const
 
 export const JOB_STATUS_VALUES = ['QUEUED', 'PROCESSING', 'COMPLETED', 'FAILED'] as const
@@ -126,6 +127,12 @@ const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' })
  * `Repository` es global: una fila por repositorio de GitHub aunque lo
  * guarden mil cuentas (ADR-0008). El identificador estable es el id de
  * GitHub; `full_name` va en minúsculas porque GitHub no distingue mayúsculas.
+ *
+ * `details_fetched_at` dice cuándo se trajeron README, lenguajes y release
+ * por última vez, o null si el repositorio solo se conoce por un listado
+ * (estrellas, búsqueda de tendencias). Es lo que decide si hay que volver a
+ * pedirlos: un push posterior, o no haberlos pedido nunca. `github_pushed_at`
+ * no sirve para eso, porque un listado lo pone al día sin traerlos.
  *
  * `search_vector` es el documento léxico de la búsqueda (H5). No es una
  * columna generada: mezcla el resumen, las categorías y los tags, que viven
@@ -161,6 +168,7 @@ export const repositories = pgTable(
     githubPushedAt: timestamp('github_pushed_at', { withTimezone: true }),
     latestReleaseAt: timestamp('latest_release_at', { withTimezone: true }),
     metadataRefreshedAt: timestamp('metadata_refreshed_at', { withTimezone: true }).notNull(),
+    detailsFetchedAt: timestamp('details_fetched_at', { withTimezone: true }),
     searchVector: tsvector('search_vector'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -337,6 +345,46 @@ export const githubConnections = pgTable('github_connections', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+/**
+ * RGM-17 · qué repositorio encontró la búsqueda diaria de qué temática, y el
+ * último día que lo encontró (specs/discovery · «Descubrimiento diario»). Es
+ * global como `repositories`: no dice nada de ninguna cuenta. Un repositorio
+ * que la búsqueda deja de encontrar sale de las tendencias al día siguiente.
+ */
+export const trendingCandidates = pgTable(
+  'trending_candidates',
+  {
+    repositoryId: uuid('repository_id')
+      .notNull()
+      .references(() => repositories.id, { onDelete: 'cascade' }),
+    categoryId: uuid('category_id')
+      .notNull()
+      .references((): AnyPgColumn => categories.id, { onDelete: 'cascade' }),
+    lastSeenOn: date('last_seen_on')
+      .notNull()
+      .default(sql`current_date`),
+  },
+  (t) => [
+    primaryKey({ columns: [t.repositoryId, t.categoryId] }),
+    index('trending_candidates_category_idx').on(t.categoryId, t.lastSeenOn),
+  ],
+)
+
+/** RGM-17 · las temáticas que sigue cada cuenta. Privadas como `user_repositories`. */
+export const followedCategories = pgTable(
+  'followed_categories',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    categoryId: uuid('category_id')
+      .notNull()
+      .references((): AnyPgColumn => categories.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.categoryId] })],
+)
 
 // ---------------------------------------------------------------------------
 // H4 · taxonomía controlada, tags y uso de IA (docs/taxonomy.md, ADR-0009)

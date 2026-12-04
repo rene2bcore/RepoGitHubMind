@@ -51,6 +51,21 @@ export type StarredList = {
   truncated: boolean
 }
 
+/** Lo que GitHub admite como topic: minúsculas, números y guiones, hasta 50. */
+export const GITHUB_TOPIC = /^[a-z0-9][a-z0-9-]{0,49}$/
+
+/**
+ * Una búsqueda de candidatos a tendencia (specs/discovery · «Descubrimiento
+ * diario»): los repositorios de un topic con al menos `minStars`, creados o
+ * con push desde una fecha, de más a menos estrellas.
+ */
+export type RepositorySearch = {
+  topic: string
+  minStars: number
+  createdSince?: Date
+  pushedSince?: Date
+}
+
 /**
  * El único punto por el que el sistema habla con GitHub. Se llama siempre
  * con `owner/name` o un nombre de usuario ya validados, nunca con una URL del
@@ -72,4 +87,9 @@ export interface GitHubProvider {
   fetchUserLogin(username: string): Promise<string>
   /** Sus repositorios públicos con estrella, hasta `max`. */
   listStarred(username: string, max: number): Promise<StarredList>
+  /**
+   * Los primeros `max` (hasta 100) de una búsqueda, en una llamada. Un topic
+   * que GitHub no admite es un error del programa, no una búsqueda vacía.
+   */
+  searchRepositories(search: RepositorySearch, max: number): Promise<GitHubRepositorySummary[]>
 }

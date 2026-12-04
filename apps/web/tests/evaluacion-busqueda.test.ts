@@ -103,6 +103,9 @@ class GitHubDelCorpus implements GitHubProvider {
   async listStarred(): Promise<StarredList> {
     return { repositories: [], truncated: false }
   }
+  async searchRepositories(): Promise<GitHubRepositorySummary[]> {
+    return []
+  }
 }
 
 /** El análisis del corpus, con la forma que valida `packages/ai/src/schema.ts`. */

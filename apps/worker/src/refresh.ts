@@ -22,8 +22,9 @@ export type RefreshJobResult = 'missing' | 'gone' | 'refreshed' | 'changed'
 /**
  * `REFRESH_REPOSITORY` (specs/discovery · «Refresco diario»). Una llamada a
  * GitHub para las cifras y la metadata del propio repositorio; README,
- * lenguajes y release solo si hubo un push desde la última lectura, que es
- * cuando pueden haber cambiado. `upsertRepository` deja la foto del día.
+ * lenguajes y release solo si hubo un push desde la última vez que se
+ * trajeron (`details_fetched_at`), que es cuando pueden haber cambiado, o si
+ * no se trajeron nunca. `upsertRepository` deja la foto del día.
  *
  * No pide análisis de IA: el refresco corre solo, cada día, y el coste de la
  * IA lo decide la persona («Reanalizar») o la caducidad del análisis
@@ -44,7 +45,7 @@ export async function refreshRepositoryJob(
     .select({
       owner: repositories.owner,
       name: repositories.name,
-      githubPushedAt: repositories.githubPushedAt,
+      detailsFetchedAt: repositories.detailsFetchedAt,
     })
     .from(repositories)
     .where(eq(repositories.id, repositoryId))
@@ -54,7 +55,9 @@ export async function refreshRepositoryJob(
   let changed: boolean
   try {
     const summary = await github.fetchRepositorySummary(repo.owner, repo.name)
-    changed = (summary.githubPushedAt?.getTime() ?? 0) > (repo.githubPushedAt?.getTime() ?? 0)
+    changed =
+      !repo.detailsFetchedAt ||
+      (summary.githubPushedAt?.getTime() ?? 0) > repo.detailsFetchedAt.getTime()
     await upsertRepository(
       db,
       changed ? await github.fetchRepository(summary.owner, summary.name) : summary,

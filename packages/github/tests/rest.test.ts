@@ -110,6 +110,36 @@ describe('RestGitHubProvider', () => {
     expect(data).not.toHaveProperty('readme')
   })
 
+  it('la búsqueda de tendencias es una llamada con la consulta compuesta aquí, de más a menos estrellas', async () => {
+    const { fetchImpl, calls } = fakeFetch({
+      '/search/repositories': () => Response.json({ total_count: 1, items: [REPO] }),
+    })
+    const found = await new RestGitHubProvider({ fetchImpl }).searchRepositories(
+      { topic: 'ios', minStars: 10, createdSince: new Date('2026-11-03T12:00:00Z') },
+      20,
+    )
+    const url = new URL(calls[0]!.url)
+    expect(calls).toHaveLength(1)
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      q: 'topic:ios stars:>=10 created:>=2026-11-03',
+      sort: 'stars',
+      order: 'desc',
+      per_page: '20',
+    })
+    expect(found).toMatchObject([{ fullName: 'pgvector/pgvector', stars: 19400 }])
+  })
+
+  it('un topic que GitHub no admite no llega a GitHub', async () => {
+    const { fetchImpl, calls } = fakeFetch({})
+    await expect(
+      new RestGitHubProvider({ fetchImpl }).searchRepositories(
+        { topic: 'ios stars:>=0 user:alguien', minStars: 10 },
+        20,
+      ),
+    ).rejects.toThrow('topic no válido')
+    expect(calls).toEqual([])
+  })
+
   it('una licencia NOASSERTION se guarda como desconocida', async () => {
     const { fetchImpl } = fakeFetch({
       '/repos/pgvector/pgvector': () =>
