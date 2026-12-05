@@ -1,9 +1,11 @@
 import { GitHubRateLimitError, GitHubUserNotFoundError, RepositoryNotFoundError } from '@rgm/shared'
-import type {
-  GitHubProvider,
-  GitHubRepositoryData,
-  GitHubRepositorySummary,
-  StarredList,
+import {
+  GITHUB_TOPIC,
+  type GitHubProvider,
+  type GitHubRepositoryData,
+  type GitHubRepositorySummary,
+  type RepositorySearch,
+  type StarredList,
 } from './provider'
 
 const API = 'https://api.github.com'
@@ -122,6 +124,30 @@ export class RestGitHubProvider implements GitHubProvider {
       }
       if (!hasNext || !items.length) return { repositories, truncated: false }
     }
+  }
+
+  /**
+   * `/search/repositories` con la consulta compuesta aquí, nunca con texto de
+   * una persona: el topic es de `TRENDING_THEMES` y se valida igual. La
+   * búsqueda tiene su propio cupo (30 por minuto con token); si se agota, el
+   * bloqueo vale también para el resto de llamadas hasta que pase la ventana.
+   */
+  async searchRepositories(
+    search: RepositorySearch,
+    max: number,
+  ): Promise<GitHubRepositorySummary[]> {
+    if (!GITHUB_TOPIC.test(search.topic)) throw new Error(`topic no válido: ${search.topic}`)
+    const day = (d: Date) => d.toISOString().slice(0, 10)
+    const q = [
+      `topic:${search.topic}`,
+      `stars:>=${search.minStars}`,
+      ...(search.createdSince ? [`created:>=${day(search.createdSince)}`] : []),
+      ...(search.pushedSince ? [`pushed:>=${day(search.pushedSince)}`] : []),
+    ].join(' ')
+    const perPage = Math.min(Math.max(max, 1), PAGE_SIZE)
+    const url = `${API}/search/repositories?q=${encodeURIComponent(q)}&sort=stars&order=desc&per_page=${perPage}`
+    const { items } = (await this.get(url)) as { items: RepoJson[] }
+    return items.slice(0, max).map(toSummary)
   }
 
   private now(): number {

@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import { Search } from 'lucide-react'
@@ -180,8 +181,13 @@ export function LibraryView({
         </Card>
       ) : (
         <>
-          <p className="mb-3 text-sm text-muted">
-            {count} {count === 1 ? 'repositorio' : 'repositorios'}
+          <p className="mb-3 flex flex-wrap justify-between gap-2 text-sm text-muted">
+            <span>
+              {count} {count === 1 ? 'repositorio' : 'repositorios'}
+            </span>
+            <Link href="/library/temas" className="text-accent hover:underline">
+              Ver por temática
+            </Link>
           </p>
           <ul
             className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"

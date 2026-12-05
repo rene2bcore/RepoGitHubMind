@@ -55,8 +55,12 @@ export async function saveRepository(
   const ref = parseGitHubUrl(body.url)
   const db = getDb()
 
-  let repositoryId = await findRepositoryId(db, ref.fullName)
-  if (!repositoryId) {
+  // Un repositorio que solo se conoce por un listado (estrellas de otra
+  // cuenta, tendencias) se pide entero, como uno nuevo: sin README no hay
+  // detalle ni análisis que valga.
+  const known = await findRepository(db, ref.fullName)
+  let repositoryId = known?.id
+  if (!repositoryId || !known?.detailsFetchedAt) {
     const data = await getGitHubProvider().fetchRepository(ref.owner, ref.name)
     repositoryId = (await upsertRepository(db, data)).id
     // Buscable por coincidencia léxica desde ya, sin esperar a la IA
@@ -76,13 +80,13 @@ export async function saveRepository(
   return { item, created: inserted.length > 0 }
 }
 
-async function findRepositoryId(db: Database, fullName: string): Promise<string | null> {
+async function findRepository(db: Database, fullName: string) {
   const [row] = await db
-    .select({ id: repositories.id })
+    .select({ id: repositories.id, detailsFetchedAt: repositories.detailsFetchedAt })
     .from(repositories)
     .where(eq(repositories.fullName, fullName))
     .limit(1)
-  return row?.id ?? null
+  return row ?? null
 }
 
 /**
@@ -635,4 +639,78 @@ export async function listLibraryCategories(userId: string): Promise<Category[]>
     .from(categories)
     .where(inArray(categories.path, [...paths]))
     .orderBy(categories.path)
+}
+
+/** Repositorios que se ven de cada temática en la biblioteca agrupada. */
+export const LIBRARY_THEME_PREVIEW = 6
+
+export type LibraryThemeGroup = {
+  /** La rama raíz del catálogo, o null para lo que todavía no tiene categorías. */
+  category: Category | null
+  total: number
+  items: UserRepository[]
+}
+
+/**
+ * specs/discovery · «Mi biblioteca por temática»: **mi** biblioteca agrupada
+ * por las ramas raíz del catálogo (Artificial Intelligence, Web, Mobile...),
+ * de la que más repositorios tiene a la que menos, con cuántos hay en cada
+ * una y los últimos `LIBRARY_THEME_PREVIEW` que guardé. Un repositorio con
+ * categorías de dos ramas cuenta en las dos. Lo que la IA todavía no ha
+ * clasificado va al final, con `category` null.
+ */
+export async function listLibraryByTheme(userId: string): Promise<LibraryThemeGroup[]> {
+  const db = getDb()
+  const ranked = await db.execute<{ root: string | null; id: string; total: number }>(sql`
+    select root, id, total
+    from (
+      select
+        root,
+        id,
+        count(*) over (partition by root)::int as total,
+        row_number() over (partition by root order by saved_at desc, id) as puesto
+      from (
+        select distinct ur.id, ur.saved_at, split_part(c.path, '/', 1) as root
+        from ${userRepositories} ur
+        left join ${repositoryCategories} rc on rc.repository_id = ur.repository_id
+        left join ${categories} c on c.id = rc.category_id
+        where ur.user_id = ${userId}
+      ) mias
+    ) agrupadas
+    where puesto <= ${LIBRARY_THEME_PREVIEW}
+  `)
+  if (!ranked.length) return []
+  const ids = [...new Set(ranked.map((r) => r.id))]
+  const roots = [...new Set(ranked.flatMap((r) => (r.root ? [r.root] : [])))]
+  const [rows, rootCategories] = await Promise.all([
+    baseQuery(db).where(
+      and(eq(userRepositories.userId, userId), inArray(userRepositories.id, ids)),
+    ),
+    roots.length
+      ? db
+          .select({ slug: categories.slug, name: categories.name, path: categories.path })
+          .from(categories)
+          .where(inArray(categories.path, roots))
+      : Promise.resolve([]),
+  ])
+  const items = new Map((await toItems(db, rows as Row[])).map((i) => [i.id, i]))
+  const groups = new Map<string | null, LibraryThemeGroup>()
+  for (const row of ranked) {
+    const category = row.root ? (rootCategories.find((c) => c.path === row.root) ?? null) : null
+    const key = category?.path ?? null
+    const group = groups.get(key) ?? { category, total: row.total, items: [] }
+    const item = items.get(row.id)
+    if (item) group.items.push(item)
+    groups.set(key, group)
+  }
+  const byDate = (a: UserRepository, b: UserRepository) =>
+    b.personal.savedAt.localeCompare(a.personal.savedAt)
+  return [...groups.values()]
+    .map((g) => ({ ...g, items: g.items.sort(byDate) }))
+    .sort(
+      (a, b) =>
+        Number(a.category === null) - Number(b.category === null) ||
+        b.total - a.total ||
+        (a.category?.name ?? '').localeCompare(b.category?.name ?? ''),
+    )
 }

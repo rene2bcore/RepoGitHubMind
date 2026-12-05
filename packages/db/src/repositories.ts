@@ -12,7 +12,7 @@ import { repositories, repositorySnapshots } from './schema'
  */
 export type RepositoryValues = Omit<
   typeof repositories.$inferInsert,
-  'id' | 'metadataRefreshedAt' | 'searchVector' | 'createdAt' | 'updatedAt'
+  'id' | 'metadataRefreshedAt' | 'detailsFetchedAt' | 'searchVector' | 'createdAt' | 'updatedAt'
 > & { stars: number; forks: number; openIssues: number }
 
 /**
@@ -21,6 +21,9 @@ export type RepositoryValues = Omit<
  * (ADR-0008). La carrera de dos altas a la vez la resuelve el índice único,
  * no el código. Deja además la foto del día de sus cifras
  * (`repository_snapshots`): toda lectura de GitHub pasa por aquí.
+ *
+ * Con README, lenguajes y release (`fetchRepository`), apunta además
+ * `details_fetched_at`; con lo que da un listado, no lo toca.
  *
  * @returns el id y si la fila es nueva, para que quien importa sepa qué
  *   repositorios necesitan todavía su metadata completa.
@@ -31,12 +34,13 @@ export async function upsertRepository(
 ): Promise<{ id: string; inserted: boolean }> {
   const now = new Date()
   const { githubRepositoryId, ...refresh } = data
+  const details = 'readme' in data ? { detailsFetchedAt: now } : {}
   const [row] = await db
     .insert(repositories)
-    .values({ ...data, metadataRefreshedAt: now })
+    .values({ ...data, ...details, metadataRefreshedAt: now })
     .onConflictDoUpdate({
       target: repositories.githubRepositoryId,
-      set: { ...refresh, metadataRefreshedAt: now, updatedAt: now },
+      set: { ...refresh, ...details, metadataRefreshedAt: now, updatedAt: now },
     })
     .returning({ id: repositories.id, inserted: sql<boolean>`(xmax = 0)` })
   if (!row) throw new Error(`el alta de ${githubRepositoryId} no devolvió la fila`)

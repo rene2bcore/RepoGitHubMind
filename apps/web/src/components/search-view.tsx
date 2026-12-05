@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, type FormEvent } from 'react'
+import type { FormEvent } from 'react'
 import { Search } from 'lucide-react'
 import {
   PERSONAL_STATUSES,
@@ -11,10 +11,10 @@ import {
   type SearchResult,
   type SearchScopeName,
 } from '@rgm/shared'
-import { ApiError, api } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { STATUS_LABELS, formatStars, relativeTime } from '@/components/repository-card'
+import { SaveRepositoryButton } from '@/components/save-repository-button'
 import type { SearchFacets } from '@/modules/search/service'
 
 const MIN_STARS = ['100', '1000', '10000'] as const
@@ -343,47 +343,9 @@ function SearchResultCard({ item }: { item: SearchResult }) {
             {item.personal.favorite ? ' · Favorito' : null}
           </>
         ) : (
-          <SaveFromSearch url={r.url} fullName={r.fullName} />
+          <SaveRepositoryButton url={r.url} fullName={r.fullName} source="search" />
         )}
       </p>
     </Card>
-  )
-}
-
-function SaveFromSearch({ url, fullName }: { url: string; fullName: string }) {
-  const router = useRouter()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function saveIt() {
-    setBusy(true)
-    setError(null)
-    try {
-      await api.saveRepository({ url, source: 'search' })
-      router.refresh()
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'No se pudo guardar')
-      setBusy(false)
-    }
-  }
-
-  return (
-    <>
-      No está en tu biblioteca ·{' '}
-      <button
-        type="button"
-        onClick={saveIt}
-        disabled={busy}
-        aria-label={`Guardar ${fullName}`}
-        className="text-accent underline disabled:opacity-60"
-      >
-        {busy ? 'Guardando…' : '+ Guardar'}
-      </button>
-      {error ? (
-        <span role="alert" className="ml-1 text-danger">
-          {error}
-        </span>
-      ) : null}
-    </>
   )
 }

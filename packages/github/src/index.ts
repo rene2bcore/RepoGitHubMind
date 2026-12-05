@@ -7,10 +7,12 @@ export type {
   GitHubProvider,
   GitHubRepositoryData,
   GitHubRepositorySummary,
+  RepositorySearch,
   StarredList,
 } from './provider'
+export { GITHUB_TOPIC } from './provider'
 export { RestGitHubProvider } from './rest'
-export { FakeGitHubProvider, FIXTURES, STARRED } from './fake'
+export { FakeGitHubProvider, FIXTURES, STARRED, TRENDING_FIXTURES } from './fake'
 
 let provider: GitHubProvider | null = null
 
