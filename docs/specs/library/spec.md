@@ -116,3 +116,8 @@ La interfaz SHALL mostrar en `/repositories/{id}` cabecera, resumen, propósito,
 
 - **WHEN** el README contiene `<script>` o un `<iframe>`
 - **THEN** no se ejecuta ni se incrusta nada; el resto del Markdown se ve
+
+#### Scenario: Guardar las notas antes de que cargue la página
+
+- **WHEN** alguien envía «Mis datos» antes de que la página termine de cargar su JavaScript
+- **THEN** sus notas no aparecen en la URL, y sigue en el detalle

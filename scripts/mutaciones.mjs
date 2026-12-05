@@ -404,6 +404,20 @@ const CATALOGO = [
     muerden: [[VERIFICADOR, 'El worker no escribe un error crudo en el log']],
   },
   {
+    id: 'H-31',
+    que: 'el formulario de acceso enviado antes de hidratar vuelve a poner la contraseña en la URL',
+    fichero: 'apps/web/src/components/auth-form.tsx',
+    cambios: [['<form method="post" onSubmit={submit}', '<form onSubmit={submit}']],
+    muerden: [[PLAYWRIGHT, 'enviado antes de hidratar no pone la contraseña en la URL']],
+  },
+  {
+    id: 'H-31-notas',
+    que: 'las notas enviadas antes de hidratar vuelven a salir en la URL',
+    fichero: 'apps/web/src/components/personal-editor.tsx',
+    cambios: [['<form method="post" onSubmit={save}', '<form onSubmit={save}']],
+    muerden: [[PLAYWRIGHT, 'las notas enviadas antes de hidratar no salen en la URL']],
+  },
+  {
     id: 'H-23',
     que: 'un README de cualquier tamaño se vuelve a guardar entero',
     fichero: 'packages/github/src/rest.ts',

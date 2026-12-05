@@ -10,7 +10,8 @@ import { PersonalControls } from '@/components/personal-controls'
  * Mis datos sobre un repositorio, en el detalle (specs/library · «Rating y
  * notas»): estado y favorito con los mismos controles que la tarjeta, rating
  * de 1 a 5 o ninguno, y notas de hasta 4000 caracteres. Lo que se muestra
- * tras guardar es lo que el servidor releyó.
+ * tras guardar es lo que el servidor releyó. `method="post"`: enviado antes
+ * de hidratar, las notas no van en la URL (H-31).
  */
 export function PersonalEditor({ id, personal: initial }: { id: string; personal: Personal }) {
   const [personal, setPersonal] = useState(initial)
@@ -40,7 +41,7 @@ export function PersonalEditor({ id, personal: initial }: { id: string; personal
   }
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-3" aria-label="Mis datos">
+    <form method="post" onSubmit={save} className="flex flex-col gap-3" aria-label="Mis datos">
       <PersonalControls id={id} personal={personal} onChange={setPersonal} />
       <fieldset className="flex items-center gap-1">
         <legend className="mb-1 text-sm font-medium">Rating</legend>

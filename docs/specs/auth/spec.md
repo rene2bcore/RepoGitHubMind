@@ -107,6 +107,11 @@ La interfaz SHALL ofrecer las pantallas de registro y de acceso, mobile first, c
 - **WHEN** alguien sin sesión abre `/library`
 - **THEN** se le lleva a `/login` y no ve ningún dato
 
+#### Scenario: Enviar antes de que cargue la página
+
+- **WHEN** alguien envía el formulario de acceso o de registro antes de que la página termine de cargar su JavaScript
+- **THEN** el email y la contraseña no aparecen en la URL, y la persona vuelve a la misma pantalla
+
 #### Scenario: El servidor no está disponible al arrancar
 
 - **WHEN** la aplicación arranca con sesión guardada y el servidor no responde

@@ -28,6 +28,10 @@ const copy = {
  * Registro y acceso comparten formulario: los mismos esquemas Zod que el
  * backend validan antes de enviar, y los errores del servidor caen en el
  * campo que les corresponde. Mientras se envía, el botón lo dice.
+ *
+ * `method="post"` es para el envío que llega antes de hidratar, y que hace el
+ * navegador y no React: sin él sería un `GET` con la contraseña en la URL
+ * (H-31).
  */
 export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter()
@@ -73,7 +77,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       <Card>
         <h1 className="mb-1 text-2xl font-semibold">{c.title}</h1>
         <p className="mb-6 text-sm text-muted">Tu biblioteca personal de repositorios de GitHub.</p>
-        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-4">
           <Input
             label="Email"
             name="email"

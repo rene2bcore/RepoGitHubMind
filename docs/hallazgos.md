@@ -55,6 +55,7 @@ La severidad no se escribe: es un criterio que quien escribe inventa. El orden e
 | H-28 | La lista blanca de las trazas dejaba pasar cualquier atributo `rgm.*` con su valor                    | Resuelto · `feat/s14-observabilidad-y-seguridad` 2026-12-01           |
 | H-29 | El acento no llegaba a 4,5:1 en botones y chips, y el código del README no se recorría con el teclado | Resuelto · `feat/s12-sistema-de-diseno` 2026-12-01                    |
 | H-30 | El worker guardaba y escribía en el log los parámetros de una consulta fallida                        | Resuelto · `feat/s15-evaluacion-rag` 2026-12-02                       |
+| H-31 | Enviado antes de hidratar, el acceso ponía la contraseña en la URL, y el detalle las notas            | Resuelto · `fix/RGM-2-acceso-sin-credenciales-en-url` 2026-12-03      |
 
 ## Plantilla de entrada
 
@@ -590,6 +591,26 @@ H-22 sacó los parámetros del log de la web, pero el worker quedó fuera:
 **Estado:** Resuelto en `feat/s15-evaluacion-rag` el 2026-12-02. `paraElLog` sale de `apps/web/src/lib/http.ts` a `packages/shared/src/log.ts`, y la usan la web y el worker. `mensajeSinDatos`, al lado, es lo que `failJob` guarda: el mensaje tal cual, salvo en un fallo de consulta, que queda en sentencia y causa.
 
 **Qué lo vigila:** la prueba de arriba para `last_error`; para el log del worker, que es el bucle del proceso y no se importa en una prueba, la comprobación «El worker no escribe un error crudo en el log» de `scripts/verificar-docs.mjs`; `apps/web/tests/errores.test.ts` · «el log de un fallo de consulta no lleva sus parámetros» para el formato; y las entradas `H-22`, `H-30` y `H-30-log` de `scripts/mutaciones.mjs`.
+
+## H-31 · Enviado antes de hidratar, el acceso ponía la contraseña en la URL, y el detalle las notas
+
+**Rama:** `main` (029c53a) · **Fecha:** 2026-12-03 · **Origen:** recorrido a mano de RGM-15 en `localhost`, con la página aún sin hidratar
+
+Los formularios de acceso, registro y «Mis datos» no declaraban `method`. Hasta que React hidrata, el envío lo hace el navegador, y sin `method` es un `GET` con los campos en la URL:
+
+- `/login` → `GET /login?email=ada%40example.com&password=…`
+- `/register` → `GET /register?email=…&password=…&passwordConfirmation=…`
+- `/repositories/:id` → `GET /repositories/:id?notes=…`
+
+**Cómo se verificó:** `apps/web/e2e/sin-javascript.e2e.ts`, con JavaScript apagado en el navegador: los tres casos en rojo con esas URL, y en verde con `method="post"`. El `POST` llega a la ruta de la página, que responde la misma pantalla sin tocar la API; los tres casos comprueban que no es un 5xx y que la pantalla sigue ahí.
+
+**Reproducción:** quitar `method="post"` de `apps/web/src/components/auth-form.tsx` y ejecutar `pnpm --filter web exec playwright test e2e/sin-javascript.e2e.ts --project=escritorio`.
+
+**Daño:** el email y la contraseña, o las notas privadas, en la barra de direcciones, en el historial del navegador y en cualquier log que registre URLs, cuando alguien envía el formulario antes de que cargue el JavaScript · **Radio:** 2 sitios: `apps/web/src/components/auth-form.tsx:80` (acceso y registro), `apps/web/src/components/personal-editor.tsx:44` · **Reversibilidad:** sí · **Precedencia:** ninguna
+
+**Estado:** Resuelto en `fix/RGM-2-acceso-sin-credenciales-en-url` el 2026-12-03. Los otros formularios con campos con nombre son el de guardar por URL, cuya URL de GitHub no es privada, y el buscador de la biblioteca, que es un `GET` a `/search` a propósito.
+
+**Qué lo vigila:** `apps/web/e2e/sin-javascript.e2e.ts` (3 casos); las entradas `H-31` y `H-31-notas` de `scripts/mutaciones.mjs`.
 
 ## Procedimiento al cambiar de rama base
 
