@@ -6,23 +6,26 @@
 
 ## Las rutas
 
-Trece, todas con su esquema de petición, de respuesta y de error en `openapi.json`. La tabla de `CLAUDE.md` dice lo mismo, y el verificador comprueba que coinciden.
+Dieciséis, todas con su esquema de petición, de respuesta y de error en `openapi.json`. La tabla de `CLAUDE.md` dice lo mismo, y el verificador comprueba que coinciden.
 
-| Método   | Ruta                                 | Sesión | Qué hace                                                                                 | Historia |
-| -------- | ------------------------------------ | ------ | ---------------------------------------------------------------------------------------- | -------- |
-| `POST`   | `/api/v1/auth/register`              | no     | Crea la cuenta y abre sesión                                                             | H1       |
-| `POST`   | `/api/v1/auth/login`                 | no     | Abre sesión; un email desconocido responde igual que una contraseña equivocada           | H1       |
-| `POST`   | `/api/v1/auth/logout`                | sí     | Cierra la sesión: la cookie deja de valer al momento                                     | H1       |
-| `GET`    | `/api/v1/auth/me`                    | sí     | La cuenta de la sesión                                                                   | H1       |
-| `POST`   | `/api/v1/repositories`               | sí     | Guarda por URL con la metadata de GitHub y pide el análisis si hace falta                | H2, H4   |
-| `GET`    | `/api/v1/repositories`               | sí     | Mi biblioteca, con orden, filtros y paginación                                           | H3       |
-| `GET`    | `/api/v1/repositories/{id}`          | sí     | El detalle de mi relación con un repositorio, con README y lenguajes                     | H3       |
-| `PATCH`  | `/api/v1/repositories/{id}/personal` | sí     | Mi estado, favorito, rating o notas                                                      | H3       |
-| `POST`   | `/api/v1/repositories/{id}/analysis` | sí     | Reintenta o fuerza el análisis de IA                                                     | H4       |
-| `GET`    | `/api/v1/search`                     | sí     | Búsqueda híbrida, en mi biblioteca o en el corpus global                                 | H5       |
-| `GET`    | `/api/v1/github-connection`          | sí     | Mi conexión con GitHub para importar estrellas, o `{ "data": null }` sin conexión (H-33) | D1       |
-| `PUT`    | `/api/v1/github-connection`          | sí     | Conecta un usuario de GitHub, sin credenciales, y encola la importación de sus estrellas | D1       |
-| `DELETE` | `/api/v1/github-connection`          | sí     | Deja de sincronizar; lo ya importado se queda en la biblioteca                           | D1       |
+| Método   | Ruta                                 | Sesión | Qué hace                                                                                                      | Historia |
+| -------- | ------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------- | -------- |
+| `POST`   | `/api/v1/auth/register`              | no     | Crea la cuenta y abre sesión                                                                                  | H1       |
+| `POST`   | `/api/v1/auth/login`                 | no     | Abre sesión; un email desconocido responde igual que una contraseña equivocada                                | H1       |
+| `POST`   | `/api/v1/auth/logout`                | sí     | Cierra la sesión: la cookie deja de valer al momento                                                          | H1       |
+| `GET`    | `/api/v1/auth/me`                    | sí     | La cuenta de la sesión                                                                                        | H1       |
+| `POST`   | `/api/v1/repositories`               | sí     | Guarda por URL con la metadata de GitHub y pide el análisis si hace falta                                     | H2, H4   |
+| `GET`    | `/api/v1/repositories`               | sí     | Mi biblioteca, con orden, filtros y paginación                                                                | H3       |
+| `GET`    | `/api/v1/repositories/{id}`          | sí     | El detalle de mi relación con un repositorio, con README y lenguajes                                          | H3       |
+| `PATCH`  | `/api/v1/repositories/{id}/personal` | sí     | Mi estado, favorito, rating o notas                                                                           | H3       |
+| `POST`   | `/api/v1/repositories/{id}/analysis` | sí     | Reintenta o fuerza el análisis de IA                                                                          | H4       |
+| `GET`    | `/api/v1/search`                     | sí     | Búsqueda híbrida, en mi biblioteca o en el corpus global                                                      | H5       |
+| `GET`    | `/api/v1/github-connection`          | sí     | Mi conexión con GitHub para importar estrellas, o `{ "data": null }` sin conexión (H-33)                      | D1       |
+| `PUT`    | `/api/v1/github-connection`          | sí     | Conecta un usuario de GitHub, sin credenciales, y encola la importación de sus estrellas                      | D1       |
+| `DELETE` | `/api/v1/github-connection`          | sí     | Deja de sincronizar; lo ya importado se queda en la biblioteca                                                | D1       |
+| `POST`   | `/api/v1/imports/preview`            | sí     | Qué repositorios de un texto pegado son nuevos, cuáles ya tengo y cuántos enlaces no valen, sin importar nada | S1       |
+| `POST`   | `/api/v1/imports`                    | sí     | Encola los repositorios nuevos de un texto pegado; `202`                                                      | S1       |
+| `GET`    | `/api/v1/imports`                    | sí     | Cuántos repositorios de mis importaciones siguen en cola                                                      | S1       |
 
 Para qué sirve cada una y qué escenarios cubre: las specs de [`specs/`](../specs/) y los README de [`capabilities/`](../capabilities/).
 

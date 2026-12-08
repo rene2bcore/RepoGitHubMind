@@ -93,21 +93,43 @@ El sistema SHALL exigir sesión para guardar y consultar repositorios, respondie
 - **WHEN** se envía `POST /api/v1/repositories` sin sesión
 - **THEN** la respuesta es `401` y nada cambia
 
-### Requirement: Importación masiva desde texto o archivo (S1)
+### Requirement: Importación masiva desde texto pegado (S1)
 
-El sistema SHALL extraer de un texto pegado o de un archivo `.txt` todas las URLs `github.com/{owner}/{repo}`, SHALL deduplicarlas y normalizarlas, SHALL descartar las inválidas, y SHALL mostrar un preview con nuevos, ya guardados e inválidos **antes** de importar. La importación SHALL encolarse sin lanzar cientos de peticiones a GitHub a la vez. El archivo NO SHALL conservarse tras procesarlo, NO SHALL ejecutarse ni renderizarse como HTML, y SHALL rechazarse si no es `.txt`, supera el tamaño límite o su MIME no corresponde.
+El sistema SHALL extraer de un texto pegado en `/import` todas las URLs `github.com/{owner}/{repo}`, SHALL normalizarlas y deduplicarlas, SHALL contar como inválidos los enlaces de GitHub que no son de un repositorio (`/topics`, `/orgs`, un owner sin repositorio) y SHALL mostrar, **antes** de importar, cuántos son nuevos, cuántos ya están en la biblioteca de la cuenta de la sesión y cuántos son inválidos. La vista previa NO SHALL encolar nada. Al confirmar, el sistema SHALL encolar un trabajo `BULK_IMPORT` por repositorio nuevo, con la cuenta de la sesión, sin llamar a GitHub desde la petición; el worker SHALL pedir a GitHub solo los que el sistema no conoce, de uno en uno. Repetir la importación NO SHALL duplicar trabajos ni relaciones. El texto NO SHALL pasar de 500 000 caracteres ni de 500 repositorios, NO SHALL conservarse tras clasificarlo, y las dos rutas que lo reciben SHALL contar en el límite por cuenta.
 
-#### Scenario: Preview antes de importar
+Fuera de esta versión: la subida de un archivo `.txt` (CA-3 de RGM-7). Pegar el contenido del export cubre el mismo caso sin aceptar archivos del usuario.
 
-- **WHEN** se pega un export de WhatsApp con 137 URLs de GitHub, 21 ya guardadas y 8 inválidas
-- **THEN** se muestra «Encontramos 137 repositorios · Nuevos: 108 · Ya guardados: 21 · Inválidos: 8» y no se importa nada hasta confirmar
+#### Scenario: Vista previa antes de importar
+
+- **WHEN** se pega un export de WhatsApp con 137 enlaces de GitHub, que son 129 repositorios distintos de los que 21 ya están en mi biblioteca, y 8 enlaces que no son de un repositorio
+- **THEN** se muestra «Encontramos 129 repositorios · Nuevos: 108 · Ya guardados: 21 · Inválidos: 8» y no se encola nada
+
+#### Scenario: La misma URL en tres variantes
+
+- **WHEN** el texto lleva `https://github.com/antirez/kilo,`, `https://www.github.com/antirez/kilo/` y `github.com/Antirez/Kilo.git`
+- **THEN** cuentan como un solo repositorio, `antirez/kilo`
+
+#### Scenario: La biblioteca de otra cuenta no cuenta
+
+- **WHEN** otra cuenta ya tiene guardado un repositorio del texto y yo no
+- **THEN** en mi vista previa ese repositorio sale como nuevo
 
 #### Scenario: Confirmar
 
-- **WHEN** se confirma el preview
-- **THEN** se encolan 108 trabajos de importación, se ve el progreso, y cerrar la pantalla no los cancela
+- **WHEN** se confirma la vista previa
+- **THEN** se encolan 108 trabajos, la pantalla muestra cuántos quedan en cola, y cerrarla no los cancela; los repositorios entran en mi biblioteca y en ninguna otra
 
-#### Scenario: Archivo que no es .txt
+#### Scenario: Repetir la importación
 
-- **WHEN** se sube un `.html` renombrado a `.txt`, o un archivo mayor del límite
-- **THEN** se rechaza con `422`, no se procesa y no se guarda
+- **WHEN** se confirma dos veces el mismo texto mientras los trabajos siguen en cola
+- **THEN** cada repositorio tiene un solo trabajo activo y, al terminar, una sola relación con mi cuenta
+
+#### Scenario: Un repositorio que GitHub no conoce
+
+- **WHEN** un repositorio del texto no existe en GitHub
+- **THEN** su trabajo termina sin reintentos y no toca mi biblioteca
+
+#### Scenario: Demasiado texto
+
+- **WHEN** el texto lleva más de 500 repositorios o más de 500 000 caracteres
+- **THEN** la respuesta es `422` sobre `text` y no se encola nada

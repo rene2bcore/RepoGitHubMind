@@ -54,3 +54,21 @@ test('las notas enviadas antes de hidratar no salen en la URL', async ({ page },
   expect(respuesta?.status()).toBeLessThan(500)
   await expect(page.getByLabel('Notas')).toBeVisible()
 })
+
+test('el texto de una importación enviado antes de hidratar no sale en la URL', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'escritorio', 'no depende del tamaño de pantalla')
+  await cuentaConRepositorio(page, 'sin-js-importar')
+  await page.goto('/import')
+  await page.getByLabel('Texto con enlaces').fill(`${SECRETO} https://github.com/antirez/kilo`)
+
+  const envio = page.waitForRequest((r) => r.isNavigationRequest())
+  await page.getByRole('button', { name: 'Revisar enlaces' }).click()
+  const peticion = await envio
+  const respuesta = await peticion.response()
+
+  expect(peticion.url()).not.toContain(SECRETO)
+  expect(respuesta?.status()).toBeLessThan(500)
+  await expect(page.getByLabel('Texto con enlaces')).toBeVisible()
+})

@@ -151,6 +151,26 @@ describe('cola de trabajos', () => {
     expect(job!.runAfter.getTime()).toBe(ventana.getTime())
   })
 
+  it('esperar la ventana de GitHub no gasta intentos: una importación grande sin token no acaba en FAILED (H-38)', async () => {
+    // Ya falló dos veces de verdad: le queda uno, y esperar no lo gasta.
+    const ventana = new Date(Date.now() + 3_600_000)
+    setHandler('PRUEBA', async () => {
+      throw Object.assign(new Error('límite de GitHub'), { retryAfter: ventana })
+    })
+    await getDb()
+      .insert(backgroundJobs)
+      .values({ type: 'PRUEBA' as never, repositoryId, attempts: 2, maxAttempts: 3 })
+
+    for (let ventanas = 0; ventanas < 5; ventanas++) {
+      expect((await processNextJob())?.outcome).toBe('requeued')
+      await getDb()
+        .update(backgroundJobs)
+        .set({ runAfter: new Date(0) })
+    }
+    const [job] = await getDb().select().from(backgroundJobs)
+    expect(job).toMatchObject({ status: 'QUEUED', attempts: 2 })
+  })
+
   it('un fallo de consulta deja en last_error la sentencia y la causa, sin sus parámetros (H-30)', async () => {
     setHandler('PRUEBA', async () => {
       throw new DrizzleQueryError(

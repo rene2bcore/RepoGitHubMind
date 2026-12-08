@@ -2,9 +2,10 @@ import { expect, type Page } from '@playwright/test'
 
 /**
  * Las pantallas clave de S12, con datos: login, inicio con el buscador (la
- * biblioteca), detalle y búsqueda. La cuenta y el repositorio se crean por la
- * API, que comparte cookies con la página, para que la prueba mire la
- * pantalla y no el camino hasta ella (ese ya lo recorre `flujo.e2e.ts`).
+ * biblioteca), detalle, búsqueda e importar. La cuenta y el repositorio se
+ * crean por la API, que comparte cookies con la página, para que la prueba
+ * mire la pantalla y no el camino hasta ella (ese ya lo recorren
+ * `flujo.e2e.ts` e `importar.e2e.ts`).
  *
  * Cada pantalla dice cómo se reconoce cargada, con sus datos. Sin eso, una
  * sesión que no llega, o una búsqueda que falla, dejaría a axe y a la
@@ -45,6 +46,17 @@ export const PANTALLAS = [
     cargada: async (page: Page) => {
       await expect(page).toHaveURL(/\/search\?q=/)
       await expect(page.getByTestId('search-result').first()).toContainText('pgvector / pgvector')
+    },
+  },
+  {
+    nombre: 'importar',
+    ruta: () => '/import',
+    conSesion: true,
+    cargada: async (page: Page) => {
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Importar repositorios' }),
+      ).toBeVisible()
+      await expect(page.getByLabel('Texto con enlaces')).toBeVisible()
     },
   },
 ] as const
