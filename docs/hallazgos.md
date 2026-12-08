@@ -60,6 +60,7 @@ La severidad no se escribe: es un criterio que quien escribe inventa. El orden e
 | H-33 | El contrato de `GET /api/v1/github-connection` rechazaba la respuesta sin conexión                    | Resuelto · `fix/revision-d1-d2` 2026-12-07                            |
 | H-34 | El comentario del cupo de GitHub contaba cuatro llamadas por refresco con push, y son cinco           | Resuelto · `fix/revision-d1-d2` 2026-12-07                            |
 | H-35 | El diagrama del modelo de datos dibujaba un `background_jobs.user_id` que no existe                   | Resuelto · `fix/revision-d1-d2` 2026-12-07                            |
+| H-37 | Los documentos de diseño seguían diciendo que no había código, y dibujaban lo que no existe           | Resuelto · `docs/revision-lidr-documentacion` 2026-12-08              |
 
 ## Plantilla de entrada
 
@@ -691,6 +692,26 @@ El documento se pone al día, y `scripts/verificar-docs.mjs` gana una comprobaci
 **Estado:** Resuelto en `fix/revision-d1-d2` el 2026-12-07.
 
 **Qué lo vigila:** la comprobación «El diagrama de data-model.md tiene las tablas y columnas del esquema» y la entrada `H-35` de `scripts/mutaciones.mjs`. Lo que el diagrama no recoge (tipos, notas, la tabla de restricciones e índices) sigue sin comprobación.
+
+## H-37 · Los documentos de diseño seguían diciendo que no había código, y dibujaban lo que no existe
+
+**Rama:** `docs/revision-lidr-documentacion` · **Fecha:** 2026-12-08 · **Origen:** revisión de LIDR de la primera entrega (2026-11-02), apartado «Documentos que no han seguido al código»
+
+Tres entregas después de que hubiera código, `docs/architecture.md` abría con «no hay código todavía» y leía las flechas de los imports «una vez exista el código». Dibujaba la cola como «pg-boss o equivalente», cuando ADR-0010 decidió una tabla propia; en la web, pantallas y servicios de importación y recomendación y un `src/lib/errors.ts` que nunca existieron; en el worker, un `src/jobs/` y un trabajo `BULK_IMPORT` sin manejador. Y no dibujaba lo que sí hay: la web llama a GitHub al guardar y al proveedor de IA al buscar, y el worker importa estrellas, refresca cada día y purga sesiones. `docs/runbooks.md` decía «no hay código» y «hasta que exista `package.json`», y daba la producción por no ejecutada. `docs/api/README.md` contaba solo las cuatro rutas de `auth` de trece, y nombraba Server Actions que el código no tiene. `SECURITY.md` prometía una comprobación del verificador «cuando exista el código» que nunca se escribió.
+
+Ninguna comprobación lo vio porque ninguna leía esos documentos contra el código. Son el contexto que lee la IA antes de cada tanda de trabajo: un diagrama con una cola que no existe es una instrucción para construirla.
+
+Los documentos se reescriben contra el código, cada caja con el fichero donde vive, y `scripts/verificar-docs.mjs` gana una comprobación que rechaza las frases de antes del código en `docs/` y en los documentos de la raíz, fuera de los históricos (hallazgos, ADR, prompts, changelog).
+
+**Cómo se verificó:** antes de reescribir los documentos, la comprobación nueva sale en rojo con `docs/architecture.md`, `docs/runbooks.md` y `SECURITY.md`; con ellos al día, en verde. Las entradas `H-37-arquitectura` y `H-37-runbook` de `scripts/mutaciones.mjs` devuelven las frases y la ponen en rojo por ese motivo.
+
+**Reproducción:** en `docs/architecture.md`, volver a escribir «Las flechas son dependencias leídas de los imports una vez exista el código» y ejecutar `node scripts/verificar-docs.mjs`.
+
+**Daño:** quien lea la arquitectura, persona o agente, construye contra un diseño que el código abandonó · **Radio:** 4 ficheros: `docs/architecture.md:5`, `docs/runbooks.md:5`, `docs/api/README.md:5`, `SECURITY.md:13` · **Reversibilidad:** sí · **Precedencia:** H-35, la misma deriva en el modelo de datos
+
+**Estado:** Resuelto en `docs/revision-lidr-documentacion` el 2026-12-08.
+
+**Qué lo vigila:** la comprobación «Ningún documento vivo habla del código como si faltara» y las entradas `H-37-arquitectura` y `H-37-runbook` de `scripts/mutaciones.mjs`. Vigila las frases, no el dibujo: un diagrama que vuelva a nombrar un fichero que no existe no lo detecta nada.
 
 ## Procedimiento al cambiar de rama base
 

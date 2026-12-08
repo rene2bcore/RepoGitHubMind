@@ -4,11 +4,11 @@
 
 ## Dónde vive cada cosa
 
-|                                   | Dónde                                            | ¿En el repositorio? |
-| --------------------------------- | ------------------------------------------------ | ------------------- |
-| PRD y alcance                     | `docs/prd.md`                                    | Sí                  |
-| Historias con criterios           | `docs/backlog/RGM-*.md`                          | Sí                  |
-| Tickets con su Definition of Done | dentro de la historia descompuesta (hoy solo H1) | Sí                  |
+|                                   | Dónde                               | ¿En el repositorio? |
+| --------------------------------- | ----------------------------------- | ------------------- |
+| PRD y alcance                     | `docs/prd.md`                       | Sí                  |
+| Historias con criterios           | `docs/backlog/RGM-*.md`             | Sí                  |
+| Tickets con su Definition of Done | dentro de su historia, en «Tickets» | Sí                  |
 
 El artefacto que dirige la implementación es el de este repositorio: los criterios de aceptación. Hasta el 2026-12-02 había además un tablero en Jira (`RGM`), solo de seguimiento. Desde entonces el proyecto va sin Jira y el seguimiento es el PR.
 
@@ -16,22 +16,34 @@ El artefacto que dirige la implementación es el de este repositorio: los criter
 
 Épica **RGM-1** · Guardar y reencontrar repositorios de GitHub.
 
-| Historia                                                                                               | Clave | Qué resuelve                                                     | Prioridad   | Tickets                                              |
-| ------------------------------------------------------------------------------------------------------ | ----- | ---------------------------------------------------------------- | ----------- | ---------------------------------------------------- |
-| [**H1** · Cuentas y sesión](RGM-2-cuentas-y-sesion.md)                                                 | RGM-2 | Que la biblioteca sea mía y nadie más la vea                     | must-have   | **3** · RGM-9 datos, RGM-10 backend, RGM-11 frontend |
-| [**H2** · Guardar un repositorio por URL con metadata de GitHub](RGM-3-guardar-repositorio-por-url.md) | RGM-3 | Guardar cuesta pegar, y el repositorio existe una vez para todos | must-have   | -                                                    |
-| [**H3** · Mi biblioteca: estado, favorito, rating y notas](RGM-4-mi-biblioteca.md)                     | RGM-4 | Saber qué revisé, qué uso y qué descarté                         | must-have   | -                                                    |
-| [**H4** · Análisis de IA cacheado con proveedor reemplazable](RGM-5-analisis-ia.md)                    | RGM-5 | Entender para qué sirve sin abrir el README                      | must-have   | -                                                    |
-| [**H5** · Búsqueda híbrida en lenguaje natural](RGM-6-busqueda-hibrida.md)                             | RGM-6 | Encontrar lo guardado aunque no recuerde las palabras            | must-have   | -                                                    |
-| [**S1** · Importación masiva desde texto o `.txt`](RGM-7-importacion-masiva.md)                        | RGM-7 | Importar cientos de URLs de golpe                                | should-have | -                                                    |
-| [**S2** · Repositorios similares](RGM-8-repositorios-similares.md)                                     | RGM-8 | Descubrir alternativas sin buscar fuera                          | should-have | -                                                    |
-| [**D1** · Importar mis estrellas de GitHub](RGM-15-importar-estrellas.md)                              | -     | Que la biblioteca se llene con lo que ya marqué en GitHub        | should-have | -                                                    |
-| [**D2** · Refresco diario y estrellas ganadas](RGM-16-refresco-diario.md)                              | -     | Saber qué sigue vivo y qué crece sin abrir GitHub                | should-have | -                                                    |
-| [**D3** · Tendencias por temática y biblioteca agrupada](RGM-17-tendencias-por-tematica.md)            | -     | Enterarme de lo nuevo en mis temas sin buscarlo                  | should-have | -                                                    |
+| Historia                                                                                               | Clave | Qué resuelve                                                     | Prioridad   | Tickets                                                                |
+| ------------------------------------------------------------------------------------------------------ | ----- | ---------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------- |
+| [**H1** · Cuentas y sesión](RGM-2-cuentas-y-sesion.md)                                                 | RGM-2 | Que la biblioteca sea mía y nadie más la vea                     | must-have   | **4** · RGM-9 datos, RGM-10a registro, RGM-10b acceso, RGM-11 frontend |
+| [**H2** · Guardar un repositorio por URL con metadata de GitHub](RGM-3-guardar-repositorio-por-url.md) | RGM-3 | Guardar cuesta pegar, y el repositorio existe una vez para todos | must-have   | **1** · RGM-3, de punta a punta                                        |
+| [**H3** · Mi biblioteca: estado, favorito, rating y notas](RGM-4-mi-biblioteca.md)                     | RGM-4 | Saber qué revisé, qué uso y qué descarté                         | must-have   | -                                                                      |
+| [**H4** · Análisis de IA cacheado con proveedor reemplazable](RGM-5-analisis-ia.md)                    | RGM-5 | Entender para qué sirve sin abrir el README                      | must-have   | **1** · RGM-5, de punta a punta                                        |
+| [**H5** · Búsqueda híbrida en lenguaje natural](RGM-6-busqueda-hibrida.md)                             | RGM-6 | Encontrar lo guardado aunque no recuerde las palabras            | must-have   | -                                                                      |
+| [**S1** · Importación masiva desde texto o `.txt`](RGM-7-importacion-masiva.md)                        | RGM-7 | Importar cientos de URLs de golpe                                | should-have | -                                                                      |
+| [**S2** · Repositorios similares](RGM-8-repositorios-similares.md)                                     | RGM-8 | Descubrir alternativas sin buscar fuera                          | should-have | -                                                                      |
+| [**D1** · Importar mis estrellas de GitHub](RGM-15-importar-estrellas.md)                              | -     | Que la biblioteca se llene con lo que ya marqué en GitHub        | should-have | -                                                                      |
+| [**D2** · Refresco diario y estrellas ganadas](RGM-16-refresco-diario.md)                              | -     | Saber qué sigue vivo y qué crece sin abrir GitHub                | should-have | -                                                                      |
+| [**D3** · Tendencias por temática y biblioteca agrupada](RGM-17-tendencias-por-tematica.md)            | -     | Enterarme de lo nuevo en mis temas sin buscarlo                  | should-have | -                                                                      |
 
 D1 a D3 son R2 adelantado ([ADR-0014](../adr/0014-descubrimiento-adelantado-sin-oauth.md)): su clave `RGM-15` a `RGM-17` es la de la rama y el PR, sin ticket en el tablero.
 
 **Las tres principales** para la sección 5 del readme de LIDR: H2, H3 y H5. Son las que sostienen el flujo que se demuestra; H1 es el andamiaje y H4 es lo que da valor a H5.
+
+### El núcleo de punta a punta
+
+Los tres tickets de H1 son el andamiaje; el valor del producto está en guardar y analizar. Son dos tickets de punta a punta, [RGM-3](RGM-3-guardar-repositorio-por-url.md#tickets) y [RGM-5](RGM-5-analisis-ia.md#tickets), y este es el recorrido que dejan en el código:
+
+1. La biblioteca manda la URL por `api.saveRepository` a `POST /api/v1/repositories`, que valida con Zod y llama a `saveRepository` en `apps/web/src/modules/repositories/service.ts`.
+2. El servicio normaliza la URL (`packages/shared/src/github-url.ts`), pide la metadata a GitHub solo si el corpus no tiene ese repositorio (`packages/github`), lo guarda una vez para todas las cuentas y crea la relación privada de la cuenta.
+3. Si el análisis en caché no vale, encola `ANALYZE_REPOSITORY` (`packages/db/src/queue.ts`) y responde `201` sin esperarlo ([ADR-0009](../adr/0009-proveedor-de-ia-reemplazable.md)).
+4. El worker toma el trabajo (`apps/worker/src/analyze.ts`), llama al proveedor de IA de `packages/ai`, valida la salida con Zod, la mapea a la taxonomía, registra el coste en `ai_usage` y encola `GENERATE_EMBEDDING`.
+5. La tarjeta se relee sola mientras el análisis está en camino y muestra el resumen y las categorías.
+
+Lo prueban de punta a punta `apps/web/e2e/flujo.e2e.ts` («registrarse, guardar un repositorio por URL, anotarlo, salir y volver a entrar», con el worker real y los proveedores falsos) y, por partes, `apps/web/tests/repositories.test.ts` («la segunda cuenta que guarda lo mismo no vuelve a pedirlo a GitHub y solo crea su relación»), `apps/web/tests/analisis.test.ts` («la segunda cuenta ve el análisis al momento y no se registra ninguna fila nueva en ai_usage») y `apps/worker/tests/analisis.test.ts`.
 
 ### Qué es una historia y qué no
 
@@ -82,10 +94,10 @@ Respeta a la vez prioridad de producto, dependencias y las fases del prompt maes
 
 Condicionan cuándo se puede cerrar el trabajo, y ninguno se resuelve dentro de la historia que lo sufre.
 
-| Bloqueo                                                                                                    | Efecto                                                                                                         |
-| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **PA-2** proveedor y modelo de IA, y su coste medido                                                       | Bloquea cerrar H4: sin coste medido no se decide el TTL ni el truncado                                         |
-| **PA-3** modelo y dimensión de embeddings                                                                  | Bloquea la migración de `repository_embeddings`, y por tanto H5                                                |
-| **PA-1** fechas de las entregas                                                                            | Bloquea decidir `PA-5` (si S1 y S2 entran)                                                                     |
-| **Base de pruebas**                                                                                        | No impide escribir código; impide **cerrar** cualquier ticket cuyo DoD pida pruebas. Se paga una vez, en RGM-9 |
-| **Cola de trabajos** (`pg-boss` o tabla propia, [ADR-0010](../adr/0010-cola-de-trabajos-en-postgresql.md)) | Se decide en H2 y la heredan H4, S1                                                                            |
+| Bloqueo                                                                                                                           | Efecto                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **PA-2** proveedor y modelo de IA, y su coste medido                                                                              | Bloquea cerrar H4: sin coste medido no se decide el TTL ni el truncado                                         |
+| **PA-3** modelo y dimensión de embeddings                                                                                         | Bloquea la migración de `repository_embeddings`, y por tanto H5                                                |
+| **PA-1** fechas de las entregas                                                                                                   | Bloquea decidir `PA-5` (si S1 y S2 entran)                                                                     |
+| **Base de pruebas**                                                                                                               | No impide escribir código; impide **cerrar** cualquier ticket cuyo DoD pida pruebas. Se paga una vez, en RGM-9 |
+| **Cola de trabajos**: tabla propia, decidida en H2 frente a `pg-boss` ([ADR-0010](../adr/0010-cola-de-trabajos-en-postgresql.md)) | La heredan H4, D1, D2 y S1                                                                                     |
