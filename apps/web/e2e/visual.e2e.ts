@@ -11,7 +11,9 @@ import { PANTALLAS, cuentaConRepositorio } from './pantallas'
  * sistema cambia de una máquina a otra, y una línea base de otro sistema no
  * compara nada. En Windows y macOS la prueba se salta y lo dice. Para
  * renovarlas, el job de Playwright sube las capturas nuevas como artefacto y
- * se revisan a mano antes de fijarlas.
+ * se revisan a mano antes de fijarlas. Cada captura es `expect.soft`: una
+ * pantalla distinta no corta la prueba, y una sola ejecución trae todas las
+ * que cambiaron, no solo la primera.
  *
  * Lo que cambia entre ejecuciones va tapado: el email de la cuenta, que es
  * único, las fechas relativas («hace 1 día»), que calcula el servidor con la
@@ -48,7 +50,7 @@ for (const esquema of ['light', 'dark'] as const) {
       await page.setViewportSize({ width: tamano.width, height: tamano.height })
       await page.emulateMedia({ colorScheme: esquema, reducedMotion: 'reduce' })
       const captura = (nombre: string) =>
-        expect(page).toHaveScreenshot(`${nombre}-${esquema}-${tamano.nombre}.png`, {
+        expect.soft(page).toHaveScreenshot(`${nombre}-${esquema}-${tamano.nombre}.png`, {
           fullPage: true,
           mask: cambiante(page),
           stylePath: join(info.project.testDir, 'visual.css'),
