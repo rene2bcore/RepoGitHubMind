@@ -9,7 +9,7 @@ const SORT_LABELS: Record<(typeof LIBRARY_SORTS)[number], string> = {
   pushedAt: 'Actividad',
   stars: 'Estrellas',
   name: 'Nombre',
-  rating: 'Rating',
+  rating: 'Puntuación',
 }
 
 /**

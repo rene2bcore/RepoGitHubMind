@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { cuentaConRepositorio } from './pantallas'
 
 /**
  * El flujo principal, desde la primera pantalla y sin atajar por la API.
@@ -232,6 +233,32 @@ test('un fallo de acceso no revela si la cuenta existe', async ({ page }) => {
   await page.getByLabel('Contraseña', { exact: true }).fill('loquesea1')
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page.getByText('Email o contraseña incorrectos')).toBeVisible()
+})
+
+test('la puntuación personal se llama Puntuación en el detalle, la tarjeta y el orden', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'escritorio', 'no depende del tamaño de pantalla')
+  const { id } = await cuentaConRepositorio(page, 'puntuacion')
+  const cambio = await page.request.patch(`/api/v1/repositories/${id}/personal`, {
+    data: { rating: 4 },
+  })
+  expect(cambio.status()).toBe(200)
+
+  await page.goto(`/repositories/${id}`)
+  const puntuacion = page.getByRole('group', { name: 'Puntuación' })
+  await expect(puntuacion.getByRole('button', { name: '4 de 5' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.locator('main')).not.toContainText('Rating')
+
+  await page.goto('/library')
+  await expect(page.getByLabel('Puntuación 4 de 5')).toBeVisible()
+  await expect(
+    page.getByLabel('Ordenar por').getByRole('option', { name: 'Puntuación' }),
+  ).toBeAttached()
+  await expect(page.locator('main')).not.toContainText('Rating')
 })
 
 test('las páginas y la API llevan sus cabeceras de seguridad (H-24)', async ({ page, request }) => {
