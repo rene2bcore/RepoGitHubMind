@@ -789,8 +789,8 @@ const CATALOGO = [
     fichero: 'packages/db/src/queue.ts',
     cambios: [
       [
-        '    .values({ type, repositoryId, payload })\n    .onConflictDoNothing()\n',
-        "    .values({ type, repositoryId, payload })\n    .onConflictDoNothing({\n      target: [backgroundJobs.type, backgroundJobs.repositoryId],\n      where: sql`${backgroundJobs.status} in ('QUEUED', 'PROCESSING')`,\n    })\n",
+        '    .values(jobs.map((job) => ({ type, ...job })))\n    .onConflictDoNothing()\n',
+        "    .values(jobs.map((job) => ({ type, ...job })))\n    .onConflictDoNothing({\n      target: [backgroundJobs.type, backgroundJobs.repositoryId],\n      where: sql`${backgroundJobs.status} in ('QUEUED', 'PROCESSING')`,\n    })\n",
       ],
     ],
     muerden: [
