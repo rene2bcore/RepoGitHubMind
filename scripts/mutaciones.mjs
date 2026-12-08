@@ -856,6 +856,30 @@ const CATALOGO = [
       [VERIFICADOR, 'El diagrama de data-model.md tiene las tablas y columnas del esquema'],
     ],
   },
+  {
+    id: 'H-37-arquitectura',
+    que: 'la arquitectura vuelve a leer los imports «una vez exista el código»',
+    fichero: 'docs/architecture.md',
+    cambios: [
+      [
+        'Las flechas son dependencias leídas de los imports, no llamadas',
+        'Las flechas son dependencias leídas de los imports una vez exista el código, no llamadas',
+      ],
+    ],
+    muerden: [[VERIFICADOR, 'Ningún documento vivo habla del código como si faltara']],
+  },
+  {
+    id: 'H-37-runbook',
+    que: 'el runbook vuelve a decir que no hay código',
+    fichero: 'docs/runbooks.md',
+    cambios: [
+      [
+        'Se borra solo `repogithubmind_test`, nunca la de desarrollo,',
+        'Todavía no hay código; se borra solo `repogithubmind_test`, nunca la de desarrollo,',
+      ],
+    ],
+    muerden: [[VERIFICADOR, 'Ningún documento vivo habla del código como si faltara']],
+  },
 ]
 
 // ---------------------------------------------------------------------------

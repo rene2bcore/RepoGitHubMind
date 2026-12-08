@@ -14,7 +14,7 @@ El repositorio es también el registro de **cómo** se construye: PRD y specs, t
 
 Monorepo con pnpm workspaces, decidido en [`docs/architecture.md`](docs/architecture.md). Existen `apps/web`, `apps/worker`, `packages/shared`, `packages/db`, `packages/github`, `packages/ai` (H4), `packages/search` (H5) y `packages/config`.
 
-- `apps/web/` · Next.js (App Router) + React + TypeScript strict + Tailwind. UI, sesión propia con cookie `rgm_session` ([ADR-0013](docs/adr/0013-sesion-propia-en-vez-de-authjs.md)), Route Handlers bajo `/api/v1` y Server Actions. Puerto `3000`. Los `components/ui/` están escritos a mano hasta que entre shadcn ([H-04](docs/hallazgos.md))
+- `apps/web/` · Next.js (App Router) + React + TypeScript strict + Tailwind. UI, sesión propia con cookie `rgm_session` ([ADR-0013](docs/adr/0013-sesion-propia-en-vez-de-authjs.md)), Route Handlers bajo `/api/v1`, sin Server Actions. Puerto `3000`. Los `components/ui/` están escritos a mano hasta que entre shadcn ([H-04](docs/hallazgos.md))
 - `apps/worker/` · Proceso Node que consume la cola de trabajos en PostgreSQL: fetch de GitHub, análisis IA, embeddings, refresh
 - `packages/db/` · Esquema Drizzle, migraciones y seeds. `packages/github/` · `GitHubProvider` sobre la REST API. `packages/ai/` · `AIProvider` y `AIProviderRegistry`. `packages/search/` · búsqueda híbrida. `packages/shared/` · tipos, errores tipados, esquemas Zod. `packages/config/` · eslint, prettier, tsconfig compartidos
 - `docker/` · `docker-compose.yml` de desarrollo (solo `postgres` con las dos bases); `docker-compose.prod.yml`, `Dockerfile.web` y `Dockerfile.worker` para el VPS ([`docs/deployment-hostinger.md`](docs/deployment-hostinger.md))

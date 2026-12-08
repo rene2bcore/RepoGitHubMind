@@ -786,6 +786,33 @@ comprobar('El diagrama de data-model.md tiene las tablas y columnas del esquema'
   return `${dibujadas.size} tablas dibujadas, ${sinDibujar.size} fuera a propósito`
 })
 
+comprobar('Ningún documento vivo habla del código como si faltara', () => {
+  // H-37. `architecture.md` y `runbooks.md` siguieron diciendo «no hay
+  // código» tres entregas después de que lo hubiera, y el primero dibujaba
+  // una cola y unos módulos que nunca existieron; no lo vio CI, sino la
+  // revisión de LIDR de la primera entrega. Se rechazan las frases de antes
+  // del código en `docs/` y en los documentos de la raíz. Los históricos
+  // quedan fuera: hallazgos, ADR, prompts y el changelog cuentan lo que era
+  // verdad en su fecha.
+  const frases =
+    /(?:todavía )?no hay código|(?:una vez|cuando) exista el código|hasta que exista `?package\.json`?/i
+  const historicos = /^(?:docs\/(?:hallazgos\.md|adr\/|prompts\/)|prompts\.md$|CHANGELOG\.md$)/
+  const vivos = ficherosVersionados().filter(
+    (f) => f.endsWith('.md') && (f.startsWith('docs/') || !f.includes('/')) && !historicos.test(f),
+  )
+  const encontradas = []
+  for (const f of vivos) {
+    leer(f)
+      .split('\n')
+      .forEach((linea, i) => {
+        const m = linea.match(frases)
+        if (m) encontradas.push(`${f}:${i + 1} «${m[0]}»`)
+      })
+  }
+  if (encontradas.length) throw new Error(`frases de antes del código: ${encontradas.join('; ')}`)
+  return `${vivos.length} documentos, ninguno dice que falta el código`
+})
+
 // ---------------------------------------------------------------------------
 // Salida
 // ---------------------------------------------------------------------------
