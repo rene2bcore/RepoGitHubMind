@@ -46,7 +46,7 @@ Cuesta:
 - Las «estrellas ganadas» solo son exactas desde la primera instantánea, o para repositorios creados dentro del periodo. GitHub no da el histórico.
 - Las 1 000 estrellas más recientes por cuenta (`STARRED_MAX`); de ahí en adelante, la conexión lo dice (`truncated`).
 
-Lo que lo ata: `apps/web/tests/github-connection.test.ts` (conectar, privacidad entre cuentas, `404` y `422` antes de llamar a GitHub), `apps/worker/tests/estrellas.test.ts` (la sincronización mete las estrellas solo en la biblioteca de la cuenta conectada, sin duplicar) y `packages/github/tests/rest.test.ts` (paginación por `Link`, recorte y usuario desconocido).
+Lo que lo ata: `apps/web/tests/github-connection.test.ts` (conectar, privacidad entre cuentas, `404` y `422` antes de llamar a GitHub), `apps/worker/tests/estrellas.test.ts` (la sincronización mete las estrellas solo en la biblioteca de la cuenta conectada, sin duplicar) y `packages/github/tests/rest.test.ts` (paginación por `Link`, recorte y usuario desconocido). Con RGM-17, la búsqueda de `rest.test.ts` (una llamada a `/search/repositories` de la REST API, nunca una página de github.com) y `apps/web/tests/tendencias.test.ts` (las temáticas que se siguen son de la cuenta de la sesión).
 
 ## Cómo se comprobó
 

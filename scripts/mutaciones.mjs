@@ -628,8 +628,8 @@ const CATALOGO = [
     fichero: 'apps/web/src/modules/repositories/service.ts',
     cambios: [
       [
-        '  let repositoryId = await findRepositoryId(db, ref.fullName)\n',
-        '  let repositoryId = null\n',
+        '  let repositoryId = known?.id\n',
+        '  let repositoryId = undefined as string | undefined\n',
       ],
     ],
     muerden: [
@@ -781,6 +781,152 @@ const CATALOGO = [
       ],
     ],
     muerden: [[pruebas('packages/db/tests/fotos'), 'con la última de hace más de un día']],
+  },
+  {
+    id: 'RGM-17-creado-en-el-periodo',
+    que: 'un repositorio creado dentro del periodo solo cuenta las estrellas desde su primera foto',
+    fichero: 'packages/db/src/trending.ts',
+    cambios: [
+      [
+        "            when r.github_created_at >= (ultima.captured_on - ${P}::int)::timestamp at time zone 'UTC'\n              then ultima.stars\n",
+        '',
+      ],
+    ],
+    muerden: [
+      [pruebas('packages/db/tests/tendencias'), 'con la cifra más exacta que dan las fotos'],
+    ],
+  },
+  {
+    id: 'RGM-17-foto-reciente',
+    que: 'las tendencias cuentan un repositorio sin foto de hoy ni de ayer',
+    fichero: 'packages/db/src/trending.ts',
+    cambios: [['        and ultima.captured_on >= current_date - 1\n', '']],
+    muerden: [[pruebas('packages/db/tests/tendencias'), 'lo que no tiene foto reciente']],
+  },
+  {
+    id: 'RGM-17-sigo-primero',
+    que: 'las temáticas que sigo no salen primero',
+    fichero: 'apps/web/src/modules/discovery/trending.ts',
+    cambios: [
+      [
+        '    data: [...sections.filter((s) => s.followed), ...sections.filter((s) => !s.followed)],',
+        '    data: sections,',
+      ],
+    ],
+    muerden: [[pruebas('apps/web/tests/tendencias'), 'con las que sigo primero']],
+  },
+  {
+    id: 'RGM-17-sigo-solo-yo',
+    que: 'las temáticas que sigue otra cuenta salen como seguidas por la mía',
+    fichero: 'apps/web/src/modules/discovery/trending.ts',
+    cambios: [['      .where(eq(followedCategories.userId, userId)),', '      ,']],
+    muerden: [[pruebas('apps/web/tests/tendencias'), 'solo cambia mi relación']],
+  },
+  {
+    id: 'RGM-17-guardar-entero',
+    que: 'guardar un repositorio que solo se conocía por un listado lo deja sin README',
+    fichero: 'apps/web/src/modules/repositories/service.ts',
+    cambios: [['  if (!repositoryId || !known?.detailsFetchedAt) {', '  if (!repositoryId) {']],
+    muerden: [[pruebas('apps/web/tests/tendencias'), 'trae el README que el listado no traía']],
+  },
+  {
+    id: 'RGM-17-refresco-sin-detalles',
+    que: 'el refresco no trae nunca los detalles de un repositorio que solo se conocía por un listado',
+    fichero: 'apps/worker/src/refresh.ts',
+    cambios: [
+      [
+        '      !repo.detailsFetchedAt ||\n      (summary.githubPushedAt?.getTime() ?? 0) > repo.detailsFetchedAt.getTime()',
+        '      (summary.githubPushedAt?.getTime() ?? 0) > (repo.detailsFetchedAt?.getTime() ?? Infinity)',
+      ],
+    ],
+    muerden: [[pruebas('apps/worker/tests/refresco'), 'solo se conocía por un listado']],
+  },
+  {
+    id: 'RGM-17-listado-no-toca',
+    que: 'un listado (tendencias, estrellas) marca como traídos unos detalles que no trajo',
+    fichero: 'packages/db/src/repositories.ts',
+    cambios: [
+      [
+        "  const details = 'readme' in data ? { detailsFetchedAt: now } : {}",
+        '  const details = { detailsFetchedAt: now }',
+      ],
+    ],
+    muerden: [
+      [pruebas('apps/worker/tests/descubrimiento'), 'conserva su README y cuándo se trajo'],
+    ],
+  },
+  {
+    id: 'RGM-17-tope-diario',
+    que: 'el análisis de lo descubierto no cuenta lo encolado hoy y pasa del tope diario',
+    fichero: 'apps/worker/src/discover.ts',
+    cambios: [
+      ['  const remaining = dailyLimit - (today?.count ?? 0)', '  const remaining = dailyLimit'],
+    ],
+    muerden: [[pruebas('apps/worker/tests/descubrimiento'), 'no pasa del tope diario']],
+  },
+  {
+    id: 'RGM-17-una-busqueda-al-dia',
+    que: 'el programador vuelve a buscar en cuanto termina una temática ya buscada hoy',
+    fichero: 'apps/worker/src/discover.ts',
+    cambios: [
+      [
+        "        and j.updated_at > now() - interval '1 day'",
+        "        and j.status in ('QUEUED', 'PROCESSING')",
+      ],
+    ],
+    muerden: [[pruebas('apps/worker/tests/descubrimiento'), 'una vez al día']],
+  },
+  {
+    id: 'RGM-17-cada-dia',
+    que: 'una temática ya buscada no se vuelve a buscar al día siguiente',
+    fichero: 'apps/worker/src/discover.ts',
+    cambios: [["        and j.updated_at > now() - interval '1 day'\n", '']],
+    muerden: [[pruebas('apps/worker/tests/descubrimiento'), 'una vez al día']],
+  },
+  {
+    id: 'RGM-17-seguir-en-pantalla',
+    que: 'seguir una temática desde la pantalla no la sube arriba hasta recargar',
+    fichero: 'apps/web/src/components/trending-view.tsx',
+    cambios: [
+      [
+        '      else await api.followTheme(section.theme.slug)\n      router.refresh()',
+        '      else await api.followTheme(section.theme.slug)',
+      ],
+    ],
+    muerden: [[PLAYWRIGHT, 'seguir una temática la sube arriba']],
+  },
+  {
+    id: 'RGM-17-temas-quietas',
+    que: 'el botón de la temática que se sigue salta al principio y deja otro debajo del puntero',
+    fichero: 'apps/web/src/components/trending-view.tsx',
+    cambios: [
+      [
+        '        {[...sections]\n          .sort((a, b) => themeOrder.indexOf(a.theme.slug) - themeOrder.indexOf(b.theme.slug))\n          .map((s) => (',
+        '        {sections\n          .map((s) => (',
+      ],
+    ],
+    muerden: [[PLAYWRIGHT, 'seguir una temática la sube arriba']],
+  },
+  {
+    id: 'RGM-17-biblioteca-mia',
+    que: 'la biblioteca por temática cuenta repositorios de otras cuentas',
+    fichero: 'apps/web/src/modules/repositories/service.ts',
+    cambios: [['        where ur.user_id = ${userId}\n', '']],
+    muerden: [[pruebas('apps/web/tests/biblioteca-por-tema'), 'agrupa por rama raíz']],
+  },
+  {
+    id: 'RGM-17-topic-valido',
+    que: 'un topic que GitHub no admite llega a la consulta de búsqueda',
+    fichero: 'packages/github/src/rest.ts',
+    cambios: [
+      [
+        '    if (!GITHUB_TOPIC.test(search.topic)) throw new Error(`topic no válido: ${search.topic}`)\n',
+        '',
+      ],
+    ],
+    muerden: [
+      [pruebas('packages/github/tests/rest'), 'un topic que GitHub no admite no llega a GitHub'],
+    ],
   },
   // Revisión adversarial de los PR #28 y #32 (H-32 a H-35).
   {

@@ -55,7 +55,7 @@ docker compose -f docker/docker-compose.prod.yml --env-file docker/.env up -d --
 curl -fsS http://localhost:3000/api/health/ready
 ```
 
-Hoy hay **241 pruebas** en el monorepo: 103 en web, 41 en worker y 97 en packages. **Este es el único sitio que da el número**, y CI lo contrasta con lo que ejecuta Vitest (`scripts/recuento-pruebas.mjs`): al añadir una prueba, se actualiza aquí, total y desglose.
+Hoy hay **260 pruebas** en el monorepo: 109 en web, 48 en worker y 103 en packages. **Este es el único sitio que da el número**, y CI lo contrasta con lo que ejecuta Vitest (`scripts/recuento-pruebas.mjs`): al añadir una prueba, se actualiza aquí, total y desglose.
 
 Las pruebas de navegador (Playwright, `apps/web/e2e/*.e2e.ts`) levantan `web` en el puerto 3001 contra la base de pruebas, nunca la de desarrollo, y la vacían al arrancar. Cubren pocos casos a propósito: el flujo principal entero desde la pantalla de registro y lo que ninguna otra capa ve. Las pantallas clave pasan además por:
 
@@ -97,6 +97,9 @@ Route Handlers bajo `/api/v1`. `scripts/verificar-docs.mjs` contrasta esta tabla
 | PATCH  | `/api/v1/repositories/:id/personal` | sí   |
 | POST   | `/api/v1/repositories/:id/analysis` | sí   |
 | GET    | `/api/v1/search`                    | sí   |
+| GET    | `/api/v1/trending`                  | sí   |
+| PUT    | `/api/v1/followed-themes/:slug`     | sí   |
+| DELETE | `/api/v1/followed-themes/:slug`     | sí   |
 | GET    | `/api/v1/github-connection`         | sí   |
 | PUT    | `/api/v1/github-connection`         | sí   |
 | DELETE | `/api/v1/github-connection`         | sí   |

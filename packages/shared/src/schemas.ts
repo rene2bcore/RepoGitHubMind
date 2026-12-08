@@ -379,6 +379,68 @@ export const githubConnectionSchema = z.object({
 })
 export type GitHubConnection = z.infer<typeof githubConnectionSchema>
 
+export const TRENDING_PERIODS = ['daily', 'weekly', 'monthly'] as const
+export type TrendingPeriod = (typeof TRENDING_PERIODS)[number]
+
+/** Los días de cada periodo, los mismos que `since` en github.com/trending. */
+export const TRENDING_PERIOD_DAYS: Record<TrendingPeriod, number> = {
+  daily: 1,
+  weekly: 7,
+  monthly: 30,
+}
+
+/**
+ * Los parámetros de las tendencias, los de github.com/trending: `since` y
+ * el lenguaje. `strict`: un parámetro que no está aquí es 422.
+ */
+export const trendingQuerySchema = z
+  .object({
+    since: z.enum(TRENDING_PERIODS).default('daily'),
+    language: z.string().trim().min(1).max(60).optional(),
+  })
+  .strict()
+export type TrendingQuery = z.infer<typeof trendingQuerySchema>
+
+/**
+ * Un repositorio en tendencia. `gained` son las estrellas que ganó en el
+ * periodo y los días que cubre la cifra: el periodo entero, o menos si el
+ * sistema no tiene fotos tan antiguas (specs/discovery · «Tendencias como en
+ * GitHub»). `id` y `personal` son **mi** relación con él, o null si no está
+ * en mi biblioteca, como en la búsqueda global.
+ */
+export const trendingItemSchema = z.object({
+  id: z.uuid().nullable(),
+  repository: repositorySchema,
+  personal: personalSchema.nullable(),
+  gained: z.object({ stars: z.number().int().min(1), days: z.number().int().min(1) }),
+})
+export type TrendingItem = z.infer<typeof trendingItemSchema>
+
+/**
+ * Una temática con sus tendencias. `followed` dice si la sigue la cuenta de
+ * la sesión; `topics` son los topics de GitHub con los que se buscan sus
+ * candidatos, para enlazar a github.com/topics.
+ */
+export const trendingSectionSchema = z.object({
+  theme: categorySchema,
+  followed: z.boolean(),
+  topics: z.array(z.string()),
+  items: z.array(trendingItemSchema),
+})
+export type TrendingSection = z.infer<typeof trendingSectionSchema>
+
+export const trendingMetaSchema = z.object({
+  since: z.enum(TRENDING_PERIODS),
+  language: z.string().nullable(),
+  languages: z.array(z.string()),
+  githubTrendingUrl: z.url(),
+})
+export type TrendingMeta = z.infer<typeof trendingMetaSchema>
+
+export const themeParamSchema = z.object({
+  slug: z.string().regex(/^[a-z0-9-]{1,60}$/, 'No es el slug de una temática'),
+})
+
 /**
  * Lo que se pega en «Importar» (specs/repositories · «Importación masiva»):
  * texto libre, como un chat exportado, del que se sacan las URLs de GitHub.

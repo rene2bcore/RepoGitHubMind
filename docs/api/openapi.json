@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "RepoGitHubMind API",
-    "version": "0.8.0",
+    "version": "0.9.0",
     "description": "Contrato de los Route Handlers bajo /api/v1, generado desde los esquemas Zod con `pnpm openapi:generate` y vigilado en CI con `pnpm openapi:check` (ADR-0001). Toda respuesta de éxito va envuelta en { data } y toda respuesta de error en { errors: [...] }. Las Server Actions no forman parte del contrato."
   },
   "security": [
@@ -1482,6 +1482,484 @@
         ],
         "additionalProperties": false
       },
+      "TrendingSection": {
+        "type": "object",
+        "properties": {
+          "theme": {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "slug",
+              "name",
+              "path"
+            ]
+          },
+          "followed": {
+            "type": "boolean"
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "repository": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "fullName": {
+                      "type": "string"
+                    },
+                    "owner": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "homepage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "primaryLanguage": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "license": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "topics": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "stars": {
+                      "type": "integer"
+                    },
+                    "starsGained": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "stars": {
+                          "type": "integer"
+                        },
+                        "days": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 7
+                        }
+                      },
+                      "required": [
+                        "stars",
+                        "days"
+                      ]
+                    },
+                    "forks": {
+                      "type": "integer"
+                    },
+                    "openIssues": {
+                      "type": "integer"
+                    },
+                    "archived": {
+                      "type": "boolean"
+                    },
+                    "defaultBranch": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "latestRelease": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "githubCreatedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "githubUpdatedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "githubPushedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "latestReleaseAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "metadataRefreshedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "analysis": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "PENDING",
+                            "COMPLETED",
+                            "FAILED",
+                            "DISABLED"
+                          ]
+                        },
+                        "summary": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "purpose": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "mainUseCases": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "installationSummary": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "deploymentType": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "frameworks": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "maturity": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "advantages": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "limitations": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "targetUsers": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "activityAssessment": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "tags": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "abandonmentRisk": {
+                          "type": "string",
+                          "enum": [
+                            "LOW",
+                            "MEDIUM",
+                            "HIGH",
+                            "UNKNOWN"
+                          ]
+                        },
+                        "abandonmentRiskSource": {
+                          "type": "string",
+                          "enum": [
+                            "HEURISTIC",
+                            "AI"
+                          ]
+                        },
+                        "aiAnalyzedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "summary",
+                        "purpose",
+                        "mainUseCases",
+                        "installationSummary",
+                        "deploymentType",
+                        "frameworks",
+                        "maturity",
+                        "advantages",
+                        "limitations",
+                        "targetUsers",
+                        "activityAssessment",
+                        "tags",
+                        "abandonmentRisk",
+                        "abandonmentRiskSource",
+                        "aiAnalyzedAt"
+                      ]
+                    },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slug": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "slug",
+                          "name",
+                          "path"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "fullName",
+                    "owner",
+                    "name",
+                    "url",
+                    "description",
+                    "homepage",
+                    "primaryLanguage",
+                    "license",
+                    "topics",
+                    "stars",
+                    "starsGained",
+                    "forks",
+                    "openIssues",
+                    "archived",
+                    "defaultBranch",
+                    "latestRelease",
+                    "githubCreatedAt",
+                    "githubUpdatedAt",
+                    "githubPushedAt",
+                    "latestReleaseAt",
+                    "metadataRefreshedAt",
+                    "analysis",
+                    "categories"
+                  ]
+                },
+                "personal": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "NEW",
+                        "TO_REVIEW",
+                        "REVIEWED",
+                        "TESTING",
+                        "INSTALLED",
+                        "USING",
+                        "FAVORITE",
+                        "REJECTED",
+                        "ARCHIVED"
+                      ]
+                    },
+                    "favorite": {
+                      "type": "boolean"
+                    },
+                    "rating": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1,
+                      "maximum": 5
+                    },
+                    "notes": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "savedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "reviewedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "favorite",
+                    "rating",
+                    "notes",
+                    "savedAt",
+                    "reviewedAt",
+                    "updatedAt"
+                  ]
+                },
+                "gained": {
+                  "type": "object",
+                  "properties": {
+                    "stars": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "days": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "stars",
+                    "days"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "repository",
+                "personal",
+                "gained"
+              ]
+            }
+          }
+        },
+        "required": [
+          "theme",
+          "followed",
+          "topics",
+          "items"
+        ]
+      },
+      "TrendingMeta": {
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly"
+            ]
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "githubTrendingUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "since",
+          "language",
+          "languages",
+          "githubTrendingUrl"
+        ]
+      },
       "ImportBody": {
         "type": "object",
         "properties": {
@@ -2699,6 +3177,197 @@
           },
           "404": {
             "description": "La cuenta no tenía conexión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/trending": {
+      "get": {
+        "summary": "Tendencias por temática, con el periodo y el lenguaje de github.com/trending",
+        "description": "Una sección por temática del catálogo de tendencias, primero las que sigue la cuenta de la sesión. Cada repositorio trae las estrellas que ganó en el periodo y los días que cubre la cifra: el periodo entero, o menos si el sistema todavía no tiene fotos tan antiguas. Los candidatos salen de la búsqueda diaria en la REST API de GitHub y las estrellas ganadas de las fotos diarias propias; no se lee github.com/trending. `id` y `personal` son solo los de la cuenta de la sesión, o null. No llama a GitHub ni a la IA.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "daily",
+                "weekly",
+                "monthly"
+              ],
+              "default": "daily"
+            },
+            "required": false,
+            "name": "since",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "required": false,
+            "name": "language",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Las secciones; sin datos todavía, cada una con items []",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TrendingSection"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/TrendingMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`since` fuera del dominio, o un parámetro desconocido o repetido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/followed-themes/{slug}": {
+      "put": {
+        "summary": "Seguir una temática de las tendencias",
+        "description": "Idempotente: seguir una temática que ya se sigue, o dejar una que no se seguía, responde igual. Las temáticas que sigo salen primero en las tendencias. Solo cambia las de la cuenta de la sesión.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,60}$"
+            },
+            "required": true,
+            "name": "slug",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Seguida"
+          },
+          "401": {
+            "description": "Sin sesión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No es una temática de las tendencias",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Dejar de seguir una temática de las tendencias",
+        "description": "Idempotente: seguir una temática que ya se sigue, o dejar una que no se seguía, responde igual. Las temáticas que sigo salen primero en las tendencias. Solo cambia las de la cuenta de la sesión.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,60}$"
+            },
+            "required": true,
+            "name": "slug",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Ya no se sigue"
+          },
+          "401": {
+            "description": "Sin sesión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No es una temática de las tendencias",
             "content": {
               "application/json": {
                 "schema": {

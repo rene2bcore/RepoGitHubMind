@@ -40,6 +40,9 @@ const camposDeEntorno = z.object({
   AI_API_KEY: z.string().optional(),
   AI_MAX_README_CHARS: z.coerce.number().int().positive().default(12000),
   AI_ANALYSIS_TTL_DAYS: z.coerce.number().int().positive().default(90),
+  // Cuántos repositorios descubiertos por las tendencias se analizan con IA
+  // al día, como mucho (specs/discovery · «Descubrimiento diario»). 0 apaga.
+  AI_DISCOVERY_DAILY_LIMIT: z.coerce.number().int().min(0).default(10),
   DEBUG_HTTP_ERRORS: bool,
   // Solo detrás de un proxy propio (Cloudflare Tunnel) se cree la dirección
   // que llega en cabeceras; sin proxy, cualquiera las escribe.

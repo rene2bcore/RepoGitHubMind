@@ -4,6 +4,7 @@ import { config } from 'dotenv'
 import { getAIProvider, getEmbeddingProvider } from '@rgm/ai'
 import { closeDb, purgeExpiredSessions } from '@rgm/db'
 import { paraElLog, readEnv } from '@rgm/shared'
+import { scheduleDiscovery, scheduleDiscoveryAnalysis } from './discover'
 import { processNextJob } from './jobs'
 import { SCHEDULE_MS, scheduleRefresh } from './refresh'
 
@@ -11,9 +12,9 @@ import { SCHEDULE_MS, scheduleRefresh } from './refresh'
  * El worker: un proceso Node que consume `background_jobs` (ADR-0010). Sin
  * trabajo, espera `POLL_MS`; con trabajo, encadena hasta vaciar la cola.
  * Cada `PURGE_MS` borra las sesiones caducadas (ADR-0013), y cada
- * `SCHEDULE_MS` encola el refresco diario (specs/discovery · «Refresco
- * diario»), salvo sin `GITHUB_TOKEN`: sin token GitHub da 60 peticiones por
- * hora y el refresco se las comería todas. Arranca con el
+ * `SCHEDULE_MS` encola el refresco diario, el descubrimiento de tendencias
+ * y su tope de análisis (specs/discovery), salvo sin `GITHUB_TOKEN`: sin
+ * token GitHub da 60 peticiones por hora y el refresco se las comería todas. Arranca con el
  * `.env` de la raíz si existe; en el contenedor las variables llegan del
  * entorno y `dotenv` no las pisa.
  *
@@ -48,7 +49,8 @@ if (env.AI_ANALYSIS_ENABLED) {
   }
 }
 
-const refresco = env.GITHUB_TOKEN || env.GITHUB_FAKE ? 'cada día' : 'apagado (sin GITHUB_TOKEN)'
+const refresco =
+  env.GITHUB_TOKEN || env.GITHUB_FAKE ? 'y tendencias cada día' : 'apagado (sin GITHUB_TOKEN)'
 
 let stopping = false
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
@@ -62,7 +64,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 async function loop(): Promise<void> {
   console.log(`worker: escuchando la cola (IA ${ai}; refresco ${refresco})`)
   let nextPurge = 0
-  let nextSchedule = refresco === 'cada día' ? 0 : Infinity
+  let nextSchedule = refresco === 'apagado (sin GITHUB_TOKEN)' ? Infinity : 0
   while (!stopping) {
     if (Date.now() >= nextPurge) {
       nextPurge = Date.now() + PURGE_MS
@@ -85,6 +87,18 @@ async function loop(): Promise<void> {
         .catch((error: unknown) =>
           console.error('worker: fallo programando el refresco', paraElLog(error)),
         )
+      await scheduleDiscovery()
+        .then((n) => n && console.log(`worker: tendencias encoladas (${n} temáticas)`))
+        .catch((error: unknown) =>
+          console.error('worker: fallo programando las tendencias', paraElLog(error)),
+        )
+      if (env.AI_ANALYSIS_ENABLED) {
+        await scheduleDiscoveryAnalysis(undefined, env.AI_DISCOVERY_DAILY_LIMIT)
+          .then((n) => n && console.log(`worker: ${n} tendencias encoladas para analizar`))
+          .catch((error: unknown) =>
+            console.error('worker: fallo programando el análisis de tendencias', paraElLog(error)),
+          )
+      }
     }
     const result = await processNextJob().catch((error: unknown) => {
       console.error('worker: fallo tomando un trabajo', paraElLog(error))

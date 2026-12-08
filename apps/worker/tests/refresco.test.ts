@@ -99,6 +99,11 @@ describe('refresco diario', () => {
     process.env.AI_ANALYSIS_ENABLED = 'true'
     resetEnvCache()
     const { id } = await upsertRepository(getDb(), PGVECTOR)
+    // Los detalles se trajeron antes del push.
+    await getDb()
+      .update(repositories)
+      .set({ detailsFetchedAt: new Date('2026-11-30T00:00:00Z') })
+      .where(eq(repositories.id, id))
     const github = githubConPgvector({
       githubPushedAt: new Date('2026-12-01T09:00:00Z'),
       readme: '# pgvector\n\nAhora con índices nuevos.\n',
@@ -116,6 +121,25 @@ describe('refresco diario', () => {
     ])
   })
 
+  it('un repositorio que solo se conocía por un listado trae sus detalles aunque no haya push nuevo', async () => {
+    const {
+      readme: _r,
+      languages: _l,
+      latestRelease: _lr,
+      latestReleaseAt: _la,
+      ...listado
+    } = PGVECTOR
+    const { id } = await upsertRepository(getDb(), listado)
+    const github = githubConPgvector({})
+
+    expect(await refrescar(id)).toBe('changed')
+
+    expect(github.calls).toEqual(['pgvector/pgvector'])
+    const row = await leer(id)
+    expect(row.readme).toContain('# pgvector')
+    expect(row.detailsFetchedAt).not.toBeNull()
+  })
+
   it('si GitHub ya no lo conoce, conserva sus últimos datos y el trabajo termina', async () => {
     const { id } = await upsertRepository(getDb(), PGVECTOR)
     setGitHubProvider(new FakeGitHubProvider({}))
@@ -127,6 +151,11 @@ describe('refresco diario', () => {
   it('el cupo que declara el comentario de REFRESH_PER_PASS es el que sale de contar las llamadas a GitHub (H-34)', async () => {
     const llamadas = async (pushedAt: Date) => {
       const { id } = await upsertRepository(getDb(), PGVECTOR)
+      // Los detalles se trajeron antes del push «con push» (RGM-17).
+      await getDb()
+        .update(repositories)
+        .set({ detailsFetchedAt: new Date('2026-11-30T00:00:00Z') })
+        .where(eq(repositories.id, id))
       let n = 0
       const fetchImpl = (async (input: Parameters<typeof fetch>[0]) => {
         n += 1

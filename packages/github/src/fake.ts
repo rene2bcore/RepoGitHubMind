@@ -3,6 +3,7 @@ import type {
   GitHubProvider,
   GitHubRepositoryData,
   GitHubRepositorySummary,
+  RepositorySearch,
   StarredList,
 } from './provider'
 
@@ -17,14 +18,22 @@ import type {
  * `nadie` no existe y `limite` choca con el límite de GitHub.
  *
  * Una prueba puede darle otros datos (`fixtures`) para simular que un
- * repositorio ganó estrellas o recibió un push desde la última lectura.
+ * repositorio ganó estrellas o recibió un push desde la última lectura. Sin
+ * ellos, conoce también los de `TRENDING_FIXTURES`, que la búsqueda encuentra
+ * por topic; el topic `limite` choca con el límite de GitHub.
  */
 export class FakeGitHubProvider implements GitHubProvider {
   calls: string[] = []
   summaryCalls: string[] = []
   starredCalls: string[] = []
+  searchCalls: RepositorySearch[] = []
 
-  constructor(private readonly fixtures: Record<string, GitHubRepositoryData> = FIXTURES) {}
+  constructor(
+    private readonly fixtures: Record<string, GitHubRepositoryData> = {
+      ...FIXTURES,
+      ...TRENDING_FIXTURES,
+    },
+  ) {}
 
   async fetchRepository(owner: string, name: string): Promise<GitHubRepositoryData> {
     const fullName = `${owner}/${name}`.toLowerCase()
@@ -49,6 +58,26 @@ export class FakeGitHubProvider implements GitHubProvider {
       summary(this.fixtures[fullName]!),
     )
     return { repositories: all.slice(0, max), truncated: all.length > max }
+  }
+
+  async searchRepositories(
+    search: RepositorySearch,
+    max: number,
+  ): Promise<GitHubRepositorySummary[]> {
+    this.searchCalls.push(search)
+    if (search.topic === 'limite') throw new GitHubRateLimitError()
+    const since = (date: Date | null, from?: Date) => !from || (date !== null && date >= from)
+    return Object.values(this.fixtures)
+      .filter(
+        (r) =>
+          r.topics.includes(search.topic) &&
+          r.stars >= search.minStars &&
+          since(r.githubCreatedAt, search.createdSince) &&
+          since(r.githubPushedAt, search.pushedSince),
+      )
+      .sort((a, b) => b.stars - a.stars)
+      .slice(0, max)
+      .map(summary)
   }
 
   private find(fullName: string): GitHubRepositoryData {
@@ -164,6 +193,66 @@ export const FIXTURES: Record<string, GitHubRepositoryData> = {
     githubCreatedAt: day('2016-06-04T00:00:00Z'),
     githubUpdatedAt: day('2024-01-15T00:00:00Z'),
     githubPushedAt: day('2020-03-01T00:00:00Z'),
+    latestReleaseAt: null,
+  },
+}
+
+const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000)
+
+/**
+ * Dos repositorios inventados, que no existen en GitHub, para ver las
+ * tendencias sin red: creados hace días y con push reciente, con fechas
+ * relativas a cuando arranca el proceso.
+ */
+export const TRENDING_FIXTURES: Record<string, GitHubRepositoryData> = {
+  'rgm-demo/orbita-swiftui': {
+    githubRepositoryId: 999999001,
+    fullName: 'rgm-demo/orbita-swiftui',
+    owner: 'rgm-demo',
+    name: 'orbita-swiftui',
+    url: 'https://github.com/rgm-demo/orbita-swiftui',
+    description: 'Componentes de SwiftUI para pantallas de onboarding animadas.',
+    homepage: null,
+    primaryLanguage: 'Swift',
+    license: 'MIT',
+    topics: ['ios', 'swiftui'],
+    languages: { Swift: 84000 },
+    stars: 1240,
+    forks: 61,
+    openIssues: 7,
+    archived: false,
+    fork: false,
+    defaultBranch: 'main',
+    readme: '# Órbita\n\nComponentes de SwiftUI para onboarding.\n',
+    latestRelease: null,
+    githubCreatedAt: hace(5),
+    githubUpdatedAt: hace(1),
+    githubPushedAt: hace(1),
+    latestReleaseAt: null,
+  },
+  'rgm-demo/teselas-ui': {
+    githubRepositoryId: 999999002,
+    fullName: 'rgm-demo/teselas-ui',
+    owner: 'rgm-demo',
+    name: 'teselas-ui',
+    url: 'https://github.com/rgm-demo/teselas-ui',
+    description: 'Sistema de diseño accesible con componentes para React.',
+    homepage: null,
+    primaryLanguage: 'TypeScript',
+    license: 'Apache-2.0',
+    topics: ['ui-components', 'design-system'],
+    languages: { TypeScript: 210000, CSS: 12000 },
+    stars: 860,
+    forks: 34,
+    openIssues: 12,
+    archived: false,
+    fork: false,
+    defaultBranch: 'main',
+    readme: '# Teselas\n\nSistema de diseño accesible para React.\n',
+    latestRelease: null,
+    githubCreatedAt: hace(20),
+    githubUpdatedAt: hace(2),
+    githubPushedAt: hace(2),
     latestReleaseAt: null,
   },
 }

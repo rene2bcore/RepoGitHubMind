@@ -63,6 +63,7 @@ Implementaciones: `OpenRouterProvider` y `OpenRouterEmbeddingProvider`, con `fet
 | `AI_API_KEY`                                  | Clave del proveedor. Solo servidor, solo en la cabecera `Authorization`                                                                                                                                                                   |
 | `AI_MAX_README_CHARS`                         | Recorte del README antes de enviarlo (12 000)                                                                                                                                                                                             |
 | `AI_ANALYSIS_TTL_DAYS`                        | Caducidad del análisis (90)                                                                                                                                                                                                               |
+| `AI_DISCOVERY_DAILY_LIMIT`                    | Repositorios en tendencia que se analizan con IA al día, como mucho (10; 0 apaga)                                                                                                                                                         |
 
 Fallback a un segundo proveedor: la abstracción lo admite; en la entrega hay uno configurado (§20).
 

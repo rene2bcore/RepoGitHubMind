@@ -146,6 +146,18 @@ export const api = {
   disconnectGitHub: async () => {
     await requestFull<null>('/api/v1/github-connection', { method: 'DELETE' })
   },
+  /** 204 sin cuerpo, también si ya la seguía. */
+  followTheme: async (slug: string) => {
+    await requestFull<null>(`/api/v1/followed-themes/${encodeURIComponent(slug)}`, {
+      method: 'PUT',
+    })
+  },
+  /** 204 sin cuerpo, también si no la seguía. */
+  unfollowTheme: async (slug: string) => {
+    await requestFull<null>(`/api/v1/followed-themes/${encodeURIComponent(slug)}`, {
+      method: 'DELETE',
+    })
+  },
   previewImport: (body: ImportBody) =>
     request<ImportPreview>('/api/v1/imports/preview', {
       method: 'POST',

@@ -37,7 +37,7 @@ La Definition of Done de MVP-R1 son los 30 puntos del §87. La vertical cubre lo
 
 ## R2 · Descubrimiento
 
-Adelantado a la entrega final ([ADR-0014](adr/0014-descubrimiento-adelantado-sin-oauth.md)): importar las estrellas por nombre de usuario, sin OAuth (RGM-15, hecho); refresco diario con instantáneas de estrellas (RGM-16, hecho); tendencias por temática con GitHub Search (RGM-17). El resto, aquí:
+Adelantado a la entrega final ([ADR-0014](adr/0014-descubrimiento-adelantado-sin-oauth.md)): importar las estrellas por nombre de usuario, sin OAuth (RGM-15, hecho); refresco diario con instantáneas de estrellas (RGM-16, hecho); tendencias por temática con GitHub Search y biblioteca agrupada por temática (RGM-17, hecho). El resto, aquí:
 
 GitHub OAuth y Google; importar las estrellas de GitHub; recomendaciones externas y descubrimiento con GitHub Search construido desde topics, palabras clave, lenguaje y categorías (no existe un endpoint oficial de «similares», §27); colecciones inteligentes; refresh periódico automático; repositorios en tendencia; ranking avanzado de recomendaciones; Share Target de la PWA donde el sistema lo permita (§55).
 

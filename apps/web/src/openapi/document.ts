@@ -17,6 +17,10 @@ import {
   searchMetaSchema,
   searchQuerySchema,
   searchResultSchema,
+  themeParamSchema,
+  trendingMetaSchema,
+  trendingQuerySchema,
+  trendingSectionSchema,
   userRepositoryDetailSchema,
   userRepositorySchema,
   uuidParamSchema,
@@ -304,6 +308,51 @@ export function buildDocument() {
     },
   })
 
+  const trendingSection = registry.register('TrendingSection', trendingSectionSchema)
+  const trendingMeta = registry.register('TrendingMeta', trendingMetaSchema)
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/trending',
+    summary: 'Tendencias por temática, con el periodo y el lenguaje de github.com/trending',
+    description:
+      'Una sección por temática del catálogo de tendencias, primero las que sigue la cuenta de la sesión. Cada repositorio trae las estrellas que ganó en el periodo y los días que cubre la cifra: el periodo entero, o menos si el sistema todavía no tiene fotos tan antiguas. Los candidatos salen de la búsqueda diaria en la REST API de GitHub y las estrellas ganadas de las fotos diarias propias; no se lee github.com/trending. `id` y `personal` son solo los de la cuenta de la sesión, o null. No llama a GitHub ni a la IA.',
+    request: { query: trendingQuerySchema },
+    responses: {
+      200: {
+        description: 'Las secciones; sin datos todavía, cada una con items []',
+        content: {
+          'application/json': {
+            schema: z.object({ data: z.array(trendingSection), meta: trendingMeta }),
+          },
+        },
+      },
+      401: errorResponse('Sin sesión'),
+      422: errorResponse('`since` fuera del dominio, o un parámetro desconocido o repetido'),
+      500: errorResponse('Error interno del servidor'),
+    },
+  })
+
+  for (const method of ['put', 'delete'] as const) {
+    registry.registerPath({
+      method,
+      path: '/api/v1/followed-themes/{slug}',
+      summary:
+        method === 'put'
+          ? 'Seguir una temática de las tendencias'
+          : 'Dejar de seguir una temática de las tendencias',
+      description:
+        'Idempotente: seguir una temática que ya se sigue, o dejar una que no se seguía, responde igual. Las temáticas que sigo salen primero en las tendencias. Solo cambia las de la cuenta de la sesión.',
+      request: { params: themeParamSchema },
+      responses: {
+        204: { description: method === 'put' ? 'Seguida' : 'Ya no se sigue' },
+        401: errorResponse('Sin sesión'),
+        404: errorResponse('No es una temática de las tendencias'),
+        500: errorResponse('Error interno del servidor'),
+      },
+    })
+  }
+
   const importBody = registry.register('ImportBody', importBodySchema)
   const importPreview = registry.register('ImportPreview', importPreviewSchema)
   const importResult = registry.register('ImportResult', importResultSchema)
@@ -361,7 +410,7 @@ export function buildDocument() {
     openapi: '3.1.0',
     info: {
       title: 'RepoGitHubMind API',
-      version: '0.8.0',
+      version: '0.9.0',
       description:
         'Contrato de los Route Handlers bajo /api/v1, generado desde los esquemas Zod con `pnpm openapi:generate` y vigilado en CI con `pnpm openapi:check` (ADR-0001). Toda respuesta de éxito va envuelta en { data } y toda respuesta de error en { errors: [...] }. Las Server Actions no forman parte del contrato.',
     },
