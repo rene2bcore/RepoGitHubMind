@@ -1959,6 +1959,105 @@
           "languages",
           "githubTrendingUrl"
         ]
+      },
+      "ImportBody": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 500000,
+            "description": "Texto libre con URLs de GitHub, por ejemplo un chat exportado"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "ImportPreview": {
+        "type": "object",
+        "properties": {
+          "found": {
+            "type": "integer"
+          },
+          "new": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fullName": {
+                  "type": "string",
+                  "description": "owner/name en minúsculas"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "fullName",
+                "url"
+              ]
+            }
+          },
+          "saved": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fullName": {
+                  "type": "string",
+                  "description": "owner/name en minúsculas"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "fullName",
+                "url"
+              ]
+            }
+          },
+          "invalid": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "found",
+          "new",
+          "saved",
+          "invalid"
+        ]
+      },
+      "ImportResult": {
+        "type": "object",
+        "properties": {
+          "enqueued": {
+            "type": "integer"
+          },
+          "saved": {
+            "type": "integer"
+          },
+          "invalid": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enqueued",
+          "saved",
+          "invalid"
+        ]
+      },
+      "ImportProgress": {
+        "type": "object",
+        "properties": {
+          "pending": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pending"
+        ]
       }
     },
     "parameters": {}
@@ -2937,15 +3036,12 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "allOf": [
+                      "anyOf": [
                         {
                           "$ref": "#/components/schemas/GitHubConnection"
                         },
                         {
-                          "type": [
-                            "object",
-                            "null"
-                          ]
+                          "type": "null"
                         }
                       ]
                     }
@@ -3272,6 +3368,199 @@
           },
           "404": {
             "description": "No es una temática de las tendencias",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports/preview": {
+      "post": {
+        "summary": "Qué entraría en mi biblioteca de un texto pegado, sin importar nada",
+        "description": "Extrae del texto las URLs de repositorios de GitHub, normalizadas y sin duplicados, y las reparte entre nuevas y ya guardadas en la biblioteca de la cuenta de la sesión; cuenta aparte los enlaces a github.com que no son de un repositorio. No llama a GitHub ni encola nada. Cuerpo de hasta 1 MB.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "La vista previa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ImportPreview"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Texto vacío o demasiado largo, más repositorios de los que admite una importación, o un campo desconocido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas importaciones desde la cuenta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports": {
+      "post": {
+        "summary": "Importar los repositorios nuevos de un texto pegado",
+        "description": "Vuelve a clasificar el texto y encola un trabajo por cada repositorio que no está en la biblioteca de la cuenta: entran por la cola, de uno en uno, sin esperar, y cerrar la pantalla no los cancela. Un repositorio que ya esperaba en una importación anterior no se encola otra vez.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Los nuevos, en cola",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ImportResult"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Texto vacío o demasiado largo, más repositorios de los que admite una importación, o un campo desconocido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas importaciones desde la cuenta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Errors"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Cuántos repositorios de mis importaciones quedan en la cola",
+        "responses": {
+          "200": {
+            "description": "Solo los de la cuenta de la sesión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ImportProgress"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión",
             "content": {
               "application/json": {
                 "schema": {

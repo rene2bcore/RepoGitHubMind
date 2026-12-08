@@ -17,6 +17,16 @@ El sistema SHALL aceptar en `PUT /api/v1/github-connection` un usuario de GitHub
 - **WHEN** se envía `PUT /api/v1/github-connection` con `{"username": "@ada-gh"}` y sesión
 - **THEN** la respuesta es `202` con `{"data": {"username": "Ada-GH", "status": "QUEUED", "starredCount": null, "importedCount": null, "truncated": false, "lastSyncedAt": null}}`, y hay una sola sincronización en cola aunque se repita la petición
 
+#### Scenario: Conexiones a la vez
+
+- **WHEN** llegan a la vez varias conexiones de la misma cuenta, o una conexión y la pasada del programador
+- **THEN** queda una sola sincronización esperando para esa cuenta, y ninguna petición falla por ello
+
+#### Scenario: Falla con otra esperando
+
+- **WHEN** una sincronización falla y debería volver a la cola mientras otra de la misma cuenta ya espera
+- **THEN** la que falló queda `FAILED` con su error, y la que espera hace el trabajo
+
 #### Scenario: La sincronización llena la biblioteca
 
 - **WHEN** termina la sincronización de una cuenta conectada a un usuario con tres estrellas

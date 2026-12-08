@@ -1,6 +1,6 @@
 {
-  "id": "b58e47a0-087f-4be4-8de2-b190b65e4ae8",
-  "prevId": "bdce065d-286c-43cf-9d2b-7c3e78446ec0",
+  "id": "df78b8ab-33d9-4fe3-a37c-da3959fd409d",
+  "prevId": "27117266-fd58-46a0-827f-676b7a130268",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -59,24 +59,24 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "accounts_user_id_users_id_fk": {
           "name": "accounts_user_id_users_id_fk",
           "tableFrom": "accounts",
+          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
-          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -179,9 +179,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "ai_usage_created_at_idx": {
           "name": "ai_usage_created_at_idx",
@@ -194,24 +194,24 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "ai_usage_repository_id_repositories_id_fk": {
           "name": "ai_usage_repository_id_repositories_id_fk",
           "tableFrom": "ai_usage",
+          "tableTo": "repositories",
           "columnsFrom": [
             "repository_id"
           ],
-          "tableTo": "repositories",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -317,9 +317,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "background_jobs_active_unique": {
           "name": "background_jobs_active_unique",
@@ -338,25 +338,41 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"background_jobs\".\"status\" in ('QUEUED', 'PROCESSING')",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "background_jobs_stars_sync_queued_unique": {
+          "name": "background_jobs_stars_sync_queued_unique",
+          "columns": [
+            {
+              "expression": "(\"payload\"->>'userId')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"background_jobs\".\"type\" = 'SYNC_GITHUB_STARS' and \"background_jobs\".\"status\" = 'QUEUED'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "background_jobs_repository_id_repositories_id_fk": {
           "name": "background_jobs_repository_id_repositories_id_fk",
           "tableFrom": "background_jobs",
+          "tableTo": "repositories",
           "columnsFrom": [
             "repository_id"
           ],
-          "tableTo": "repositories",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -433,9 +449,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "categories_path_unique": {
           "name": "categories_path_unique",
@@ -448,94 +464,27 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "categories_parent_id_categories_id_fk": {
           "name": "categories_parent_id_categories_id_fk",
           "tableFrom": "categories",
+          "tableTo": "categories",
           "columnsFrom": [
             "parent_id"
           ],
-          "tableTo": "categories",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.followed_categories": {
-      "name": "followed_categories",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "category_id": {
-          "name": "category_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "followed_categories_user_id_users_id_fk": {
-          "name": "followed_categories_user_id_users_id_fk",
-          "tableFrom": "followed_categories",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        },
-        "followed_categories_category_id_categories_id_fk": {
-          "name": "followed_categories_category_id_categories_id_fk",
-          "tableFrom": "followed_categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "tableTo": "categories",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        }
-      },
-      "compositePrimaryKeys": {
-        "followed_categories_user_id_category_id_pk": {
-          "name": "followed_categories_user_id_category_id_pk",
-          "columns": [
-            "user_id",
-            "category_id"
-          ]
-        }
-      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -615,15 +564,15 @@
         "github_connections_user_id_users_id_fk": {
           "name": "github_connections_user_id_users_id_fk",
           "tableFrom": "github_connections",
+          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
-          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -794,12 +743,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "details_fetched_at": {
-          "name": "details_fetched_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "search_vector": {
           "name": "search_vector",
           "type": "tsvector",
@@ -833,9 +776,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "repositories_full_name_unique": {
           "name": "repositories_full_name_unique",
@@ -848,9 +791,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "repositories_pushed_at_idx": {
           "name": "repositories_pushed_at_idx",
@@ -863,9 +806,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "repositories_stars_idx": {
           "name": "repositories_stars_idx",
@@ -878,9 +821,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "repositories_language_idx": {
           "name": "repositories_language_idx",
@@ -893,9 +836,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "repositories_license_idx": {
           "name": "repositories_license_idx",
@@ -908,9 +851,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "repositories_search_vector_idx": {
           "name": "repositories_search_vector_idx",
@@ -923,9 +866,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "gin",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {},
@@ -1093,25 +1036,25 @@
         "repository_analyses_repository_id_repositories_id_fk": {
           "name": "repository_analyses_repository_id_repositories_id_fk",
           "tableFrom": "repository_analyses",
+          "tableTo": "repositories",
           "columnsFrom": [
             "repository_id"
           ],
-          "tableTo": "repositories",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "repository_analyses_repository_id_unique": {
           "name": "repository_analyses_repository_id_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "repository_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -1166,37 +1109,37 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "repository_categories_repository_id_repositories_id_fk": {
           "name": "repository_categories_repository_id_repositories_id_fk",
           "tableFrom": "repository_categories",
+          "tableTo": "repositories",
           "columnsFrom": [
             "repository_id"
           ],
-          "tableTo": "repositories",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "repository_categories_category_id_categories_id_fk": {
           "name": "repository_categories_category_id_categories_id_fk",
           "tableFrom": "repository_categories",
+          "tableTo": "categories",
           "columnsFrom": [
             "category_id"
           ],
-          "tableTo": "categories",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -1254,15 +1197,15 @@
         "repository_embeddings_repository_id_repositories_id_fk": {
           "name": "repository_embeddings_repository_id_repositories_id_fk",
           "tableFrom": "repository_embeddings",
+          "tableTo": "repositories",
           "columnsFrom": [
             "repository_id"
           ],
-          "tableTo": "repositories",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1312,15 +1255,15 @@
         "repository_snapshots_repository_id_repositories_id_fk": {
           "name": "repository_snapshots_repository_id_repositories_id_fk",
           "tableFrom": "repository_snapshots",
+          "tableTo": "repositories",
           "columnsFrom": [
             "repository_id"
           ],
-          "tableTo": "repositories",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -1366,37 +1309,37 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "repository_tags_repository_id_repositories_id_fk": {
           "name": "repository_tags_repository_id_repositories_id_fk",
           "tableFrom": "repository_tags",
+          "tableTo": "repositories",
           "columnsFrom": [
             "repository_id"
           ],
-          "tableTo": "repositories",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "repository_tags_tag_id_tags_id_fk": {
           "name": "repository_tags_tag_id_tags_id_fk",
           "tableFrom": "repository_tags",
+          "tableTo": "tags",
           "columnsFrom": [
             "tag_id"
           ],
-          "tableTo": "tags",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -1455,24 +1398,24 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "sessions_user_id_users_id_fk": {
           "name": "sessions_user_id_users_id_fk",
           "tableFrom": "sessions",
+          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
-          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1530,102 +1473,13 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.trending_candidates": {
-      "name": "trending_candidates",
-      "schema": "",
-      "columns": {
-        "repository_id": {
-          "name": "repository_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "category_id": {
-          "name": "category_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_seen_on": {
-          "name": "last_seen_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "current_date"
-        }
-      },
-      "indexes": {
-        "trending_candidates_category_idx": {
-          "name": "trending_candidates_category_idx",
-          "columns": [
-            {
-              "expression": "category_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "last_seen_on",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "concurrently": false
-        }
-      },
-      "foreignKeys": {
-        "trending_candidates_repository_id_repositories_id_fk": {
-          "name": "trending_candidates_repository_id_repositories_id_fk",
-          "tableFrom": "trending_candidates",
-          "columnsFrom": [
-            "repository_id"
-          ],
-          "tableTo": "repositories",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        },
-        "trending_candidates_category_id_categories_id_fk": {
-          "name": "trending_candidates_category_id_categories_id_fk",
-          "tableFrom": "trending_candidates",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "tableTo": "categories",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        }
-      },
-      "compositePrimaryKeys": {
-        "trending_candidates_repository_id_category_id_pk": {
-          "name": "trending_candidates_repository_id_category_id_pk",
-          "columns": [
-            "repository_id",
-            "category_id"
-          ]
-        }
-      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -1737,9 +1591,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "user_repositories_user_status_idx": {
           "name": "user_repositories_user_status_idx",
@@ -1758,9 +1612,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "user_repositories_user_favorite_idx": {
           "name": "user_repositories_user_favorite_idx",
@@ -1779,9 +1633,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "user_repositories_user_saved_idx": {
           "name": "user_repositories_user_saved_idx",
@@ -1800,37 +1654,37 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "user_repositories_user_id_users_id_fk": {
           "name": "user_repositories_user_id_users_id_fk",
           "tableFrom": "user_repositories",
+          "tableTo": "users",
           "columnsFrom": [
             "user_id"
           ],
-          "tableTo": "users",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "user_repositories_repository_id_repositories_id_fk": {
           "name": "user_repositories_repository_id_repositories_id_fk",
           "tableFrom": "user_repositories",
+          "tableTo": "repositories",
           "columnsFrom": [
             "repository_id"
           ],
-          "tableTo": "repositories",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1890,15 +1744,15 @@
           "columns": [
             {
               "expression": "lower(\"email\")",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {},
@@ -1949,10 +1803,10 @@
   },
   "enums": {},
   "schemas": {},
-  "views": {},
   "sequences": {},
   "roles": {},
   "policies": {},
+  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},

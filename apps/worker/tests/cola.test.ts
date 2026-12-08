@@ -12,6 +12,7 @@ import {
 import { truncateAllTables } from '@rgm/db/migrate'
 import { FIXTURES } from '@rgm/github'
 import { processNextJob, setHandler } from '../src/jobs'
+import { syncGitHubStarsJob } from '../src/stars'
 
 /**
  * ADR-0010 · Cola de trabajos en PostgreSQL: encolar es idempotente, un
@@ -45,6 +46,38 @@ describe('cola de trabajos', () => {
     const rows = await getDb().select().from(backgroundJobs)
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ status: 'QUEUED', attempts: 0 })
+  })
+
+  it('la sincronización de estrellas, sin repositorio, deja una sola esperando por cuenta aunque se encole a la vez (H-32)', async () => {
+    const encolar = (userId: string) => enqueueJob('SYNC_GITHUB_STARS', null, { userId })
+    const [a, b] = await Promise.all([encolar('cuenta-a'), encolar('cuenta-a')])
+    expect([a.enqueued, b.enqueued].sort()).toEqual([false, true])
+    expect(await encolar('cuenta-b')).toEqual({ enqueued: true })
+    const rows = await getDb().select({ payload: backgroundJobs.payload }).from(backgroundJobs)
+    expect(
+      rows.map((r) => r.payload).sort((x, y) => JSON.stringify(x).localeCompare(JSON.stringify(y))),
+    ).toEqual([{ userId: 'cuenta-a' }, { userId: 'cuenta-b' }])
+  })
+
+  it('si al reintentar ya espera otra sincronización de la misma cuenta, la que falló queda FAILED y la otra sigue en cola (H-32)', async () => {
+    setHandler('SYNC_GITHUB_STARS', async () => {
+      await enqueueJob('SYNC_GITHUB_STARS', null, { userId: 'cuenta-a' })
+      throw new Error('GitHub no responde')
+    })
+    try {
+      await enqueueJob('SYNC_GITHUB_STARS', null, { userId: 'cuenta-a' })
+      expect((await processNextJob())?.outcome).toBe('failed')
+    } finally {
+      setHandler('SYNC_GITHUB_STARS', (job) => syncGitHubStarsJob(job))
+    }
+    const rows = await getDb()
+      .select({ status: backgroundJobs.status, lastError: backgroundJobs.lastError })
+      .from(backgroundJobs)
+      .orderBy(backgroundJobs.createdAt)
+    expect(rows).toEqual([
+      { status: 'FAILED', lastError: 'GitHub no responde' },
+      { status: 'QUEUED', lastError: null },
+    ])
   })
 
   it('con la IA apagada, ANALYZE_REPOSITORY deja el análisis DISABLED y completa el trabajo', async () => {
@@ -116,6 +149,26 @@ describe('cola de trabajos', () => {
     expect((await processNextJob())?.outcome).toBe('requeued')
     const [job] = await getDb().select().from(backgroundJobs)
     expect(job!.runAfter.getTime()).toBe(ventana.getTime())
+  })
+
+  it('esperar la ventana de GitHub no gasta intentos: una importación grande sin token no acaba en FAILED (H-38)', async () => {
+    // Ya falló dos veces de verdad: le queda uno, y esperar no lo gasta.
+    const ventana = new Date(Date.now() + 3_600_000)
+    setHandler('PRUEBA', async () => {
+      throw Object.assign(new Error('límite de GitHub'), { retryAfter: ventana })
+    })
+    await getDb()
+      .insert(backgroundJobs)
+      .values({ type: 'PRUEBA' as never, repositoryId, attempts: 2, maxAttempts: 3 })
+
+    for (let ventanas = 0; ventanas < 5; ventanas++) {
+      expect((await processNextJob())?.outcome).toBe('requeued')
+      await getDb()
+        .update(backgroundJobs)
+        .set({ runAfter: new Date(0) })
+    }
+    const [job] = await getDb().select().from(backgroundJobs)
+    expect(job).toMatchObject({ status: 'QUEUED', attempts: 2 })
   })
 
   it('un fallo de consulta deja en last_error la sentencia y la causa, sin sus parámetros (H-30)', async () => {

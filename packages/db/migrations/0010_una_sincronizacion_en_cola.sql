@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "background_jobs_stars_sync_queued_unique" ON "background_jobs" USING btree (("payload"->>'userId')) WHERE "background_jobs"."type" = 'SYNC_GITHUB_STARS' and "background_jobs"."status" = 'QUEUED';

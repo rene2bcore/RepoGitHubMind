@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs'
 import { sql } from 'drizzle-orm'
-import { getDb, users } from '@rgm/db'
+import { getDb, isUniqueViolation, users } from '@rgm/db'
 import {
   AuthorizationError,
   ValidationError,
@@ -68,11 +68,3 @@ export async function authenticate(body: LoginBody): Promise<User> {
 // Un hash real de una contraseña que nadie tiene, para que el `compare` cueste
 // lo mismo exista o no la cuenta.
 const DUMMY_HASH = bcrypt.hashSync('nadie-tiene-esta-contraseña', 10)
-
-// Drizzle envuelve el error del driver en `DrizzleQueryError.cause`; el código
-// SQLSTATE puede venir en cualquiera de los dos niveles.
-function isUniqueViolation(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false
-  if ((error as { code?: string }).code === '23505') return true
-  return isUniqueViolation((error as { cause?: unknown }).cause)
-}

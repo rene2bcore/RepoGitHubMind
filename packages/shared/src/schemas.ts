@@ -1,3 +1,4 @@
+import { IMPORT_MAX_CHARS } from './import'
 import { z } from './zod'
 
 /**
@@ -439,6 +440,55 @@ export type TrendingMeta = z.infer<typeof trendingMetaSchema>
 export const themeParamSchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]{1,60}$/, 'No es el slug de una temática'),
 })
+
+/**
+ * Lo que se pega en «Importar» (specs/repositories · «Importación masiva»):
+ * texto libre, como un chat exportado, del que se sacan las URLs de GitHub.
+ * El mismo texto va a la vista previa y a la importación: el servidor lo
+ * vuelve a clasificar al importar y no se fía de una lista del cliente.
+ */
+export const importBodySchema = z
+  .object({
+    text: z
+      .string()
+      .max(IMPORT_MAX_CHARS, `El texto no puede pasar de ${IMPORT_MAX_CHARS} caracteres`)
+      .refine((v) => v.trim().length > 0, 'Pega un texto con enlaces de GitHub')
+      .describe('Texto libre con URLs de GitHub, por ejemplo un chat exportado'),
+  })
+  .strict()
+export type ImportBody = z.infer<typeof importBodySchema>
+
+export const importItemSchema = z.object({
+  fullName: z.string().describe('owner/name en minúsculas'),
+  url: z.string(),
+})
+export type ImportItem = z.infer<typeof importItemSchema>
+
+/**
+ * La vista previa: `found` son los repositorios distintos, con duplicados y
+ * variantes de la misma URL contados una vez; `new` los que entrarían en mi
+ * biblioteca y `saved` los que ya están en ella; `invalid`, los enlaces a
+ * github.com que no son de un repositorio.
+ */
+export const importPreviewSchema = z.object({
+  found: z.number().int(),
+  new: z.array(importItemSchema),
+  saved: z.array(importItemSchema),
+  invalid: z.number().int(),
+})
+export type ImportPreview = z.infer<typeof importPreviewSchema>
+
+/** `enqueued`: los nuevos que se pusieron en cola; uno que ya esperaba no cuenta otra vez. */
+export const importResultSchema = z.object({
+  enqueued: z.number().int(),
+  saved: z.number().int(),
+  invalid: z.number().int(),
+})
+export type ImportResult = z.infer<typeof importResultSchema>
+
+/** Cuántos repositorios de mis importaciones esperan todavía en la cola. */
+export const importProgressSchema = z.object({ pending: z.number().int() })
+export type ImportProgress = z.infer<typeof importProgressSchema>
 
 /**
  * Traduce un fallo de Zod a la forma de error del proyecto: un elemento por

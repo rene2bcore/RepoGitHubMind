@@ -12,6 +12,8 @@ for (const esquema of ['light', 'dark'] as const) {
   test(`las pantallas clave no tienen violaciones graves de accesibilidad (${esquema})`, async ({
     page,
   }) => {
+    // Recorre todas las pantallas, y en `next dev` la primera visita compila cada una.
+    test.slow()
     await page.emulateMedia({ colorScheme: esquema })
     const encontradas: string[] = []
 

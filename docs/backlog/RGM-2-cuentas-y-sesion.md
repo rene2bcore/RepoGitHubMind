@@ -76,7 +76,9 @@ _Motivo: en el proyecto de origen del harness un fallo de red al arrancar borrab
 
 ## Tickets
 
-Cada ticket hereda los criterios de arriba; su Definition of Done es cómo entregamos. Uno por capa, como pide la sección 6 del readme de LIDR.
+Cada ticket hereda los criterios de arriba; su Definition of Done es cómo entregamos. Uno por capa, como pide la sección 6 del readme de LIDR, y el de backend en dos.
+
+El backend se escribió como un solo ticket, `RGM-10`, de talla L: por encima de la media jornada que el [backlog](README.md#qué-es-un-ticket) fija como techo. La revisión de LIDR de la primera entrega lo señaló, y aquí queda partido en registro (`RGM-10a`) y acceso (`RGM-10b`), cada uno con sus criterios, sus pruebas y su código. Se construyó como uno solo, en el [PR #4](https://github.com/rene2bcore/RepoGitHubMind/pull/4): la partición dice cómo había que cortarlo, no cómo se trabajó.
 
 ### RGM-9 · H1.1 · Base de datos: esquema de cuentas y sesiones, migración inicial y base de pruebas aislada
 
@@ -92,20 +94,32 @@ Cada ticket hereda los criterios de arriba; su Definition of Done es cómo entre
 - [x] `docs/data-model.md` con las columnas reales; fila en `docs/traceability.md`
 - [x] Dependencias `drizzle-orm`, `drizzle-kit`, `postgres`, `bcryptjs`, `dotenv`, `tsx` comprobadas en npm y declaradas en el PR
 
-### RGM-10 · H1.2 · Backend: registro con Zod, Auth.js con credenciales, sesión desde el servidor y forma única de error
+### RGM-10a · H1.2a · Backend de registro: alta con Zod, una cuenta por email y forma única de error
 
-**Capa:** backend · **Talla:** L · `RGM-10`
+**Capa:** backend · **Talla:** M · `RGM-10a` · **Criterios:** CA-1, CA-4, CA-7
 
-**Qué se hace.** `POST /api/v1/auth/register` con Zod, email en minúsculas, hash con `bcryptjs`, `201 { data }` y sesión abierta. Sesión propia con token opaco en `sessions` y cookie `rgm_session` en vez de Auth.js mientras solo haya credenciales ([ADR-0013](../adr/0013-sesion-propia-en-vez-de-authjs.md)). `getSessionUser(req)` en `apps/web/src/lib/session.ts` como única fuente de identidad. Manejador de errores único ([ADR-0004](../adr/0004-el-volcado-de-depuracion-va-apagado.md)). Contrato desde Zod con `zod-to-openapi` ([ADR-0001](../adr/0001-el-contrato-se-genera-se-versiona-y-se-vigila-la-deriva.md)). Rate limiting en registro y acceso.
+**Qué se hace.** `POST /api/v1/auth/register` con el esquema Zod de `packages/shared`, email en minúsculas, hash con `bcryptjs`, `201 { data }` y la sesión abierta. Un email repetido con otras mayúsculas se rechaza sobre el campo, también cuando dos altas llegan a la vez y las para el índice único. Manejador de errores único en `apps/web/src/lib/http.ts` ([ADR-0004](../adr/0004-el-volcado-de-depuracion-va-apagado.md)). Contrato desde Zod con `zod-to-openapi` ([ADR-0001](../adr/0001-el-contrato-se-genera-se-versiona-y-se-vigila-la-deriva.md)).
 
 **Definition of Done**
 
-- [x] Una prueba de integración por escenario de `specs/auth`, citando el requisito en la cabecera (`apps/web/tests/auth.test.ts`, 12 casos)
+- [x] Una prueba de integración por escenario de alta de `specs/auth` en `apps/web/tests/auth.test.ts`: «alta correcta: 201 con la cuenta sin contraseña y con la cookie de sesión», «varios campos inválidos a la vez devuelven un error por cada uno, con su campo», «un alta repetida con otras mayúsculas se rechaza como duplicada», «la carrera de altas la para el índice único y responde 422, no 500»
 - [x] Prueba que provoca un `500` real y comprueba que el cuerpo no contiene el mensaje ni SQL (`apps/web/tests/errores.test.ts`; mutación `ADR-0004`)
 - [x] `pnpm openapi:check` en verde con el contrato regenerado; tabla de rutas de `CLAUDE.md` al día
 - [x] Número de pruebas actualizado en `CLAUDE.md`, total y desglose
-- [x] Prueba del `429` por intentos
 - [x] Dependencias comprobadas en npm y declaradas en el PR (`zod`, `@asteasolutions/zod-to-openapi`, `bcryptjs`)
+
+### RGM-10b · H1.2b · Backend de acceso: entrar, salir y sesión desde el servidor
+
+**Capa:** backend · **Talla:** M · `RGM-10b` · **Criterios:** CA-2, CA-5, CA-6, CA-8
+
+**Qué se hace.** `POST /api/v1/auth/login`, `POST /api/v1/auth/logout` y `GET /api/v1/auth/me`. Sesión propia con token opaco en `sessions` y cookie `rgm_session` `HttpOnly` y `SameSite=Lax`, en vez de Auth.js mientras solo haya credenciales ([ADR-0013](../adr/0013-sesion-propia-en-vez-de-authjs.md)). `getSessionUser(req)` en `apps/web/src/lib/session.ts` como única fuente de identidad. Un email desconocido responde igual que una contraseña equivocada. Rate limiting en el registro y el acceso, en `apps/web/src/lib/rate-limit.ts`.
+
+**Definition of Done**
+
+- [x] Una prueba de integración por escenario de acceso de `specs/auth` en `apps/web/tests/auth.test.ts`: «con las credenciales correctas se abre sesión y me devuelve la cuenta», «un email desconocido responde igual que una contraseña equivocada», «cerrar sesión invalida la cookie: la siguiente petición responde 401», «sin cookie, con una inventada o revocada: 401 y ningún dato», «un userId en el cuerpo no cambia quién soy»
+- [x] Prueba del `429` por intentos: «demasiados intentos desde la misma dirección responden 429»
+- [x] `pnpm openapi:check` en verde con las tres rutas; tabla de rutas de `CLAUDE.md` al día
+- [x] Número de pruebas actualizado en `CLAUDE.md`, total y desglose
 
 ### RGM-11 · H1.3 · Frontend: pantallas de registro y acceso, guards de rutas y flujo E2E
 
@@ -124,13 +138,14 @@ Cada ticket hereda los criterios de arriba; su Definition of Done es cómo entre
 ### Orden de implementación
 
 1. RGM-9 (sin él no se cierra nada: la base de pruebas se paga aquí una vez)
-2. RGM-10
-3. RGM-11
+2. RGM-10a, que deja el manejador de errores y el contrato que usa el siguiente
+3. RGM-10b
+4. RGM-11
 
 ### Grafo de dependencias
 
 ```mermaid
 flowchart LR
-    A[RGM-9 datos] --> B[RGM-10 backend] --> C[RGM-11 frontend]
+    A[RGM-9 datos] --> B[RGM-10a registro] --> D[RGM-10b acceso] --> C[RGM-11 frontend]
     A -. base de pruebas .-> C
 ```

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { asc, eq, sql } from 'drizzle-orm'
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -14,9 +15,16 @@ import {
   type Job,
 } from '@rgm/db'
 import { truncateAllTables } from '@rgm/db/migrate'
-import { FakeGitHubProvider, FIXTURES, setGitHubProvider } from '@rgm/github'
+import { FakeGitHubProvider, FIXTURES, RestGitHubProvider, setGitHubProvider } from '@rgm/github'
 import { resetEnvCache } from '@rgm/shared'
-import { refreshRepositoryJob, scheduleRefresh } from '../src/refresh'
+import {
+  REFRESH_PER_PASS,
+  SCHEDULE_MS,
+  STARS_SYNC_PER_PASS,
+  refreshRepositoryJob,
+  scheduleRefresh,
+} from '../src/refresh'
+import { STARRED_MAX } from '../src/stars'
 
 /**
  * specs/discovery · «Refresco diario» y «El cupo de GitHub»: lo que alguien
@@ -138,6 +146,65 @@ describe('refresco diario', () => {
 
     expect(await refrescar(id)).toBe('gone')
     expect((await leer(id)).stars).toBe(PGVECTOR.stars)
+  })
+
+  it('el cupo que declara el comentario de REFRESH_PER_PASS es el que sale de contar las llamadas a GitHub (H-34)', async () => {
+    const llamadas = async (pushedAt: Date) => {
+      const { id } = await upsertRepository(getDb(), PGVECTOR)
+      // Los detalles se trajeron antes del push «con push» (RGM-17).
+      await getDb()
+        .update(repositories)
+        .set({ detailsFetchedAt: new Date('2026-11-30T00:00:00Z') })
+        .where(eq(repositories.id, id))
+      let n = 0
+      const fetchImpl = (async (input: Parameters<typeof fetch>[0]) => {
+        n += 1
+        if (new URL(String(input)).pathname !== '/repos/pgvector/pgvector') {
+          return new Response('not found', { status: 404 })
+        }
+        return Response.json({
+          id: PGVECTOR.githubRepositoryId,
+          full_name: PGVECTOR.fullName,
+          owner: { login: PGVECTOR.owner },
+          name: PGVECTOR.name,
+          html_url: PGVECTOR.url,
+          description: PGVECTOR.description,
+          homepage: null,
+          language: PGVECTOR.primaryLanguage,
+          license: { spdx_id: PGVECTOR.license },
+          topics: PGVECTOR.topics,
+          stargazers_count: PGVECTOR.stars,
+          forks_count: PGVECTOR.forks,
+          open_issues_count: PGVECTOR.openIssues,
+          archived: false,
+          fork: false,
+          default_branch: PGVECTOR.defaultBranch,
+          created_at: PGVECTOR.githubCreatedAt?.toISOString(),
+          updated_at: pushedAt.toISOString(),
+          pushed_at: pushedAt.toISOString(),
+        })
+      }) as typeof fetch
+      setGitHubProvider(new RestGitHubProvider({ fetchImpl }))
+      await refrescar(id)
+      return n
+    }
+    const sinPush = await llamadas(PGVECTOR.githubPushedAt!)
+    const conPush = await llamadas(new Date('2026-12-01T09:00:00Z'))
+    expect([sinPush, conPush]).toEqual([1, 5])
+
+    const pasadasPorHora = 3_600_000 / SCHEDULE_MS
+    const refrescos = REFRESH_PER_PASS * pasadasPorHora
+    const paginas = STARS_SYNC_PER_PASS * pasadasPorHora * (STARRED_MAX / 100)
+    const peor = refrescos * conPush + paginas
+    expect(peor).toBeLessThan(5_000 * 0.15)
+    const comentario = readFileSync(new URL('../src/refresh.ts', import.meta.url), 'utf8').replace(
+      /\n\s*\* ?/g,
+      ' ',
+    )
+    expect(comentario).toContain(
+      `de ${refrescos * sinPush} a ${refrescos * conPush} llamadas por hora`,
+    )
+    expect(comentario).toContain(`como mucho ${peor}`)
   })
 
   describe('programador', () => {

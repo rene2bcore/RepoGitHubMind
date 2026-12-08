@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "background_jobs_bulk_import_active_unique" ON "background_jobs" USING btree (("payload"->>'userId'),("payload"->>'fullName')) WHERE "background_jobs"."type" = 'BULK_IMPORT' and "background_jobs"."status" in ('QUEUED', 'PROCESSING');

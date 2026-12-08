@@ -39,4 +39,15 @@ export async function closeDb(): Promise<void> {
   db = null
 }
 
+/**
+ * Si el error es una violación de un índice único (SQLSTATE `23505`).
+ * Drizzle envuelve el error del driver en `DrizzleQueryError.cause`, así que
+ * el código puede venir en cualquiera de los dos niveles (H-06).
+ */
+export function isUniqueViolation(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false
+  if ((error as { code?: string }).code === '23505') return true
+  return isUniqueViolation((error as { cause?: unknown }).cause)
+}
+
 export { schema }

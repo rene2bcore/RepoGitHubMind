@@ -732,6 +732,87 @@ comprobar('El worker no escribe un error crudo en el log', () => {
   return 'cada error pasa por paraElLog o mensajeSinDatos'
 })
 
+comprobar('El diagrama de data-model.md tiene las tablas y columnas del esquema', () => {
+  // H-35. El diagrama dibujó durante tres historias un `background_jobs.user_id`
+  // que el esquema nunca tuvo, y le faltaba `max_attempts`. Se contrasta cada
+  // tabla de `pgTable` con su bloque del `erDiagram`; una tabla puede quedar
+  // fuera solo si el texto la nombra como «(no dibujada)».
+  const esquema = new Map()
+  for (const trozo of leerCodigo('packages/db/src/schema.ts')
+    .split(/pgTable\(\s*'/)
+    .slice(1)) {
+    const inicio = trozo.indexOf('{')
+    let fin = inicio
+    for (let nivel = 0; fin < trozo.length; fin += 1) {
+      if (trozo[fin] === '{') nivel += 1
+      else if (trozo[fin] === '}' && --nivel === 0) break
+    }
+    const columnas = [...trozo.slice(inicio, fin).matchAll(/^\s+\w+: \w+\(\s*'(\w+)'/gm)]
+    esquema.set(
+      trozo.match(/^(\w+)'/)[1],
+      columnas.map((m) => m[1]),
+    )
+  }
+  if (!esquema.size) throw new Error('no se encuentra ningún pgTable en el esquema')
+
+  const documento = leer('docs/data-model.md')
+  const diagrama = documento.match(/```mermaid\r?\n(erDiagram[\s\S]*?)```/)
+  if (!diagrama) throw new Error('docs/data-model.md no tiene el erDiagram')
+  const dibujadas = new Map()
+  for (const m of diagrama[1].matchAll(/^ {4}(\w+) \{\r?\n([\s\S]*?)^ {4}\}/gm)) {
+    dibujadas.set(
+      m[1],
+      [...m[2].matchAll(/^\s+\S+ (\w+)/gm)].map((c) => c[1]),
+    )
+  }
+  const sinDibujar = new Set([...documento.matchAll(/`(\w+)` \(no dibujada\)/g)].map((m) => m[1]))
+
+  const discrepancias = []
+  for (const [tabla, columnas] of esquema) {
+    const dibujo = dibujadas.get(tabla)
+    if (!dibujo) {
+      if (!sinDibujar.has(tabla)) discrepancias.push(`${tabla} sin dibujar`)
+      continue
+    }
+    const faltan = columnas.filter((c) => !dibujo.includes(c))
+    const sobran = dibujo.filter((c) => !columnas.includes(c))
+    if (faltan.length) discrepancias.push(`${tabla} sin ${faltan.join(', ')}`)
+    if (sobran.length) discrepancias.push(`${tabla} dibuja ${sobran.join(', ')}, que no existe`)
+  }
+  for (const tabla of dibujadas.keys()) {
+    if (!esquema.has(tabla)) discrepancias.push(`${tabla} dibujada y no está en el esquema`)
+  }
+  if (discrepancias.length) throw new Error(discrepancias.join('; '))
+  return `${dibujadas.size} tablas dibujadas, ${sinDibujar.size} fuera a propósito`
+})
+
+comprobar('Ningún documento vivo habla del código como si faltara', () => {
+  // H-37. `architecture.md` y `runbooks.md` siguieron diciendo «no hay
+  // código» tres entregas después de que lo hubiera, y el primero dibujaba
+  // una cola y unos módulos que nunca existieron; no lo vio CI, sino la
+  // revisión de LIDR de la primera entrega. Se rechazan las frases de antes
+  // del código en `docs/` y en los documentos de la raíz. Los históricos
+  // quedan fuera: hallazgos, ADR, prompts y el changelog cuentan lo que era
+  // verdad en su fecha.
+  const frases =
+    /(?:todavía )?no hay código|(?:una vez|cuando) exista el código|hasta que exista `?package\.json`?/i
+  const historicos = /^(?:docs\/(?:hallazgos\.md|adr\/|prompts\/)|prompts\.md$|CHANGELOG\.md$)/
+  const vivos = ficherosVersionados().filter(
+    (f) => f.endsWith('.md') && (f.startsWith('docs/') || !f.includes('/')) && !historicos.test(f),
+  )
+  const encontradas = []
+  for (const f of vivos) {
+    leer(f)
+      .split('\n')
+      .forEach((linea, i) => {
+        const m = linea.match(frases)
+        if (m) encontradas.push(`${f}:${i + 1} «${m[0]}»`)
+      })
+  }
+  if (encontradas.length) throw new Error(`frases de antes del código: ${encontradas.join('; ')}`)
+  return `${vivos.length} documentos, ninguno dice que falta el código`
+})
+
 // ---------------------------------------------------------------------------
 // Salida
 // ---------------------------------------------------------------------------

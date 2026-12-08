@@ -76,7 +76,11 @@ Ninguno. `PA-2` y `PA-3` cerrados el 2026-09-14 en [`prd.md`](../prd.md) §10: O
 
 ## Tickets
 
-Construida el 2026-09-14 en `feat/RGM-5-analisis-ia`, en un solo PR y un commit por capa.
+### RGM-5 · H4 · De punta a punta: del repositorio guardado al resumen y las categorías en la tarjeta
+
+**Capas:** datos, IA, worker, backend y frontend · `RGM-5` · **Criterios:** CA-1 a CA-9
+
+Construida el 2026-09-14 en `feat/RGM-5-analisis-ia`, en un solo PR, el [#12](https://github.com/rene2bcore/RepoGitHubMind/pull/12), y un commit por capa. Es la segunda mitad del núcleo, sobre lo que deja el ticket de [H2](RGM-3-guardar-repositorio-por-url.md#tickets).
 
 **Datos.** Migración `0002` con `categories` (jerárquica, con sinónimos), `repository_categories`, `tags`, `repository_tags` y `ai_usage`; el catálogo de `taxonomy.md` en `packages/db/src/taxonomy.ts`, sembrado en todos los entornos y contrastado con el documento por `taxonomia.test.ts`.
 

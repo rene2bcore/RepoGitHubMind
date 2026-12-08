@@ -7,13 +7,15 @@ import { RepositoryNotFoundError, readEnv } from '@rgm/shared'
 /**
  * Cuánto se encola en cada pasada del programador, que corre cada
  * `SCHEDULE_MS` en el worker (specs/discovery · «El cupo de GitHub»). Con 20
- * repositorios por pasada y seis pasadas por hora son 120 refrescos por hora:
- * 120 llamadas si nada cambió y 480 si todos recibieron un push, menos del
- * 10 % de las 5 000 por hora del token. Dos conexiones por pasada, de hasta
- * diez páginas cada una, son 120 más. Lo que no cabe espera a la pasada
- * siguiente, del más atrasado al más reciente, y lo que pide una persona
- * entra en la cola entre medias.
+ * repositorios por pasada y seis pasadas por hora son 120 refrescos por hora.
+ * Cada uno es una llamada si nada cambió, y cinco si hubo un push (la del
+ * resumen y las cuatro de `fetchRepository`): de 120 a 600 llamadas por hora.
+ * Dos conexiones por pasada, de hasta diez páginas cada una, son 120 más:
+ * como mucho 720, menos del 15 % de las 5 000 por hora del token. Lo que no
+ * cabe espera a la pasada siguiente, del más atrasado al más reciente, y lo
+ * que pide una persona entra en la cola entre medias.
  */
+export const SCHEDULE_MS = 10 * 60 * 1000
 export const REFRESH_PER_PASS = 20
 export const STARS_SYNC_PER_PASS = 2
 
@@ -121,6 +123,7 @@ export async function scheduleRefresh(
       )
     order by c.updated_at
     limit ${limits.connections}
+    on conflict do nothing
     returning id
   `)
   return { repositories: refreshed.length, connections: synced.length }

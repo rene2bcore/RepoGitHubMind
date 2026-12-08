@@ -14,7 +14,7 @@ El repositorio es también el registro de **cómo** se construye: PRD y specs, t
 
 Monorepo con pnpm workspaces, decidido en [`docs/architecture.md`](docs/architecture.md). Existen `apps/web`, `apps/worker`, `packages/shared`, `packages/db`, `packages/github`, `packages/ai` (H4), `packages/search` (H5) y `packages/config`.
 
-- `apps/web/` · Next.js (App Router) + React + TypeScript strict + Tailwind. UI, sesión propia con cookie `rgm_session` ([ADR-0013](docs/adr/0013-sesion-propia-en-vez-de-authjs.md)), Route Handlers bajo `/api/v1` y Server Actions. Puerto `3000`. Los `components/ui/` están escritos a mano hasta que entre shadcn ([H-04](docs/hallazgos.md))
+- `apps/web/` · Next.js (App Router) + React + TypeScript strict + Tailwind. UI, sesión propia con cookie `rgm_session` ([ADR-0013](docs/adr/0013-sesion-propia-en-vez-de-authjs.md)), Route Handlers bajo `/api/v1`, sin Server Actions. Puerto `3000`. Los `components/ui/` están escritos a mano hasta que entre shadcn ([H-04](docs/hallazgos.md))
 - `apps/worker/` · Proceso Node que consume la cola de trabajos en PostgreSQL: fetch de GitHub, análisis IA, embeddings, refresh
 - `packages/db/` · Esquema Drizzle, migraciones y seeds. `packages/github/` · `GitHubProvider` sobre la REST API. `packages/ai/` · `AIProvider` y `AIProviderRegistry`. `packages/search/` · búsqueda híbrida. `packages/shared/` · tipos, errores tipados, esquemas Zod. `packages/config/` · eslint, prettier, tsconfig compartidos
 - `docker/` · `docker-compose.yml` de desarrollo (solo `postgres` con las dos bases); `docker-compose.prod.yml`, `Dockerfile.web` y `Dockerfile.worker` para el VPS ([`docs/deployment-hostinger.md`](docs/deployment-hostinger.md))
@@ -55,7 +55,7 @@ docker compose -f docker/docker-compose.prod.yml --env-file docker/.env up -d --
 curl -fsS http://localhost:3000/api/health/ready
 ```
 
-Hoy hay **236 pruebas** en el monorepo: 100 en web, 40 en worker y 96 en packages. **Este es el único sitio que da el número**, y CI lo contrasta con lo que ejecuta Vitest (`scripts/recuento-pruebas.mjs`): al añadir una prueba, se actualiza aquí, total y desglose.
+Hoy hay **260 pruebas** en el monorepo: 109 en web, 48 en worker y 103 en packages. **Este es el único sitio que da el número**, y CI lo contrasta con lo que ejecuta Vitest (`scripts/recuento-pruebas.mjs`): al añadir una prueba, se actualiza aquí, total y desglose.
 
 Las pruebas de navegador (Playwright, `apps/web/e2e/*.e2e.ts`) levantan `web` en el puerto 3001 contra la base de pruebas, nunca la de desarrollo, y la vacían al arrancar. Cubren pocos casos a propósito: el flujo principal entero desde la pantalla de registro y lo que ninguna otra capa ve. Las pantallas clave pasan además por:
 
@@ -103,6 +103,9 @@ Route Handlers bajo `/api/v1`. `scripts/verificar-docs.mjs` contrasta esta tabla
 | GET    | `/api/v1/github-connection`         | sí   |
 | PUT    | `/api/v1/github-connection`         | sí   |
 | DELETE | `/api/v1/github-connection`         | sí   |
+| POST   | `/api/v1/imports/preview`           | sí   |
+| POST   | `/api/v1/imports`                   | sí   |
+| GET    | `/api/v1/imports`                   | sí   |
 
 ### El modelo conceptual que no se negocia
 
@@ -126,7 +129,7 @@ Route Handlers bajo `/api/v1`. `scripts/verificar-docs.mjs` contrasta esta tabla
 
 ## Seguridad que se comprueba
 
-Del §41 del prompt maestro, lo que tiene prueba o comprobación: cookie de sesión `HttpOnly`, `SameSite=Lax` y `Secure` bajo HTTPS, con mutaciones solo por JSON ([ADR-0013](docs/adr/0013-sesion-propia-en-vez-de-authjs.md)); autorización siempre en el servidor desde la sesión; validación con Zod en formularios, Route Handlers, salidas de IA y variables de entorno; rate limiting en las rutas que llaman a GitHub y a la IA; el README de GitHub se renderiza como Markdown saneado, sin `script`, `iframe` ni HTML crudo; los `.txt` de importación se validan por tamaño y MIME y no se conservan; los tokens de GitHub y de IA viven solo en el servidor. Cada uno con su fila en `docs/traceability.md` cuando exista la prueba.
+Del §41 del prompt maestro, lo que tiene prueba o comprobación: cookie de sesión `HttpOnly`, `SameSite=Lax` y `Secure` bajo HTTPS, con mutaciones solo por JSON ([ADR-0013](docs/adr/0013-sesion-propia-en-vez-de-authjs.md)); autorización siempre en el servidor desde la sesión; validación con Zod en formularios, Route Handlers, salidas de IA y variables de entorno; rate limiting en las rutas que llaman a GitHub y a la IA; el README de GitHub se renderiza como Markdown saneado, sin `script`, `iframe` ni HTML crudo; el texto pegado de una importación se limita en tamaño y en número de repositorios, y no se conserva (no hay subida de archivos); los tokens de GitHub y de IA viven solo en el servidor. Cada uno con su fila en `docs/traceability.md` cuando exista la prueba.
 
 La cadena de suministro (S13):
 

@@ -8,6 +8,7 @@ import {
   PUT as connect,
 } from '@/app/api/v1/github-connection/route'
 import { configureRateLimit, resetRateLimit } from '@/lib/rate-limit'
+import { buildDocument } from '@/openapi/document'
 import { cuentaConSesion, jsonRequest, limpiarBase } from './helpers'
 
 /**
@@ -62,6 +63,15 @@ describe('github-connection', () => {
     expect(jobs[0]!.payload).toEqual({ userId: ada.id })
   })
 
+  it('varias conexiones simultáneas de la misma cuenta responden 202 y dejan una sola sincronización', async () => {
+    const ada = await cuentaConSesion('ada-a-la-vez')
+    const respuestas = await Promise.all(
+      Array.from({ length: 8 }, () => conectar(ada.cookie, 'ada-gh')),
+    )
+    expect(respuestas.map((r) => r.status)).toEqual(Array(8).fill(202))
+    expect(await sincronizaciones()).toHaveLength(1)
+  })
+
   it('un usuario que GitHub no conoce es 404 y no se guarda nada', async () => {
     const ada = await cuentaConSesion('ada')
     const res = await conectar(ada.cookie, 'nadie')
@@ -99,6 +109,38 @@ describe('github-connection', () => {
     expect((await desconectar(grace.cookie)).status).toBe(404)
     const mia = (await (await leer(ada.cookie)).json()) as { data: { username: string } }
     expect(mia.data.username).toBe('Ada-GH')
+  })
+
+  it('el contrato de GET admite la respuesta sin conexión, { data: null } (H-33)', async () => {
+    const grace = await cuentaConSesion('grace-sin-conexion')
+    const body = (await (await leer(grace.cookie)).json()) as { data: unknown }
+    expect(body).toEqual({ data: null })
+
+    type Esquema = {
+      $ref?: string
+      type?: string | string[]
+      anyOf?: Esquema[]
+      oneOf?: Esquema[]
+      allOf?: Esquema[]
+      properties?: Record<string, Esquema>
+    }
+    const contrato = buildDocument() as unknown as {
+      paths: Record<string, Record<string, { responses: Record<string, unknown> }>>
+      components: { schemas: Record<string, Esquema> }
+    }
+    // Lo justo de JSON Schema para saber si un esquema admite null.
+    const admiteNull = (e: Esquema): boolean => {
+      if (e.$ref) return admiteNull(contrato.components.schemas[e.$ref.split('/').pop()!]!)
+      if (e.allOf) return e.allOf.every(admiteNull)
+      if (e.anyOf ?? e.oneOf) return (e.anyOf ?? e.oneOf)!.some(admiteNull)
+      return [e.type].flat().includes('null')
+    }
+    const respuesta = contrato.paths['/api/v1/github-connection']!.get!.responses['200'] as {
+      content: { 'application/json': { schema: Esquema } }
+    }
+    const data = respuesta.content['application/json'].schema.properties!.data!
+    expect(admiteNull(data)).toBe(true)
+    expect(data.anyOf).toContainEqual({ $ref: '#/components/schemas/GitHubConnection' })
   })
 
   it('desconectar es 204 y deja de haber conexión; la segunda vez es 404', async () => {

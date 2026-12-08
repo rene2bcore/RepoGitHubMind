@@ -404,6 +404,20 @@ const CATALOGO = [
     muerden: [[VERIFICADOR, 'El worker no escribe un error crudo en el log']],
   },
   {
+    id: 'H-31',
+    que: 'el formulario de acceso enviado antes de hidratar vuelve a poner la contraseña en la URL',
+    fichero: 'apps/web/src/components/auth-form.tsx',
+    cambios: [['<form method="post" onSubmit={submit}', '<form onSubmit={submit}']],
+    muerden: [[PLAYWRIGHT, 'enviado antes de hidratar no pone la contraseña en la URL']],
+  },
+  {
+    id: 'H-31-notas',
+    que: 'las notas enviadas antes de hidratar vuelven a salir en la URL',
+    fichero: 'apps/web/src/components/personal-editor.tsx',
+    cambios: [['<form method="post" onSubmit={save}', '<form onSubmit={save}']],
+    muerden: [[PLAYWRIGHT, 'las notas enviadas antes de hidratar no salen en la URL']],
+  },
+  {
     id: 'H-23',
     que: 'un README de cualquier tamaño se vuelve a guardar entero',
     fichero: 'packages/github/src/rest.ts',
@@ -614,8 +628,8 @@ const CATALOGO = [
     fichero: 'apps/web/src/modules/repositories/service.ts',
     cambios: [
       [
-        '  let repositoryId = await findRepositoryId(db, ref.fullName)\n',
-        '  let repositoryId = null\n',
+        '  let repositoryId = known?.id\n',
+        '  let repositoryId = undefined as string | undefined\n',
       ],
     ],
     muerden: [
@@ -912,6 +926,284 @@ const CATALOGO = [
     ],
     muerden: [
       [pruebas('packages/github/tests/rest'), 'un topic que GitHub no admite no llega a GitHub'],
+    ],
+  },
+  // Revisión adversarial de los PR #28 y #32 (H-32 a H-35).
+  {
+    id: 'H-32-cola-por-cuenta',
+    que: 'encolar solo deduplica por (type, repository_id) y una sincronización de estrellas repetida rompe la petición',
+    fichero: 'packages/db/src/queue.ts',
+    cambios: [
+      [
+        '    .values(jobs.map((job) => ({ type, ...job })))\n    .onConflictDoNothing()\n',
+        "    .values(jobs.map((job) => ({ type, ...job })))\n    .onConflictDoNothing({\n      target: [backgroundJobs.type, backgroundJobs.repositoryId],\n      where: sql`${backgroundJobs.status} in ('QUEUED', 'PROCESSING')`,\n    })\n",
+      ],
+    ],
+    muerden: [
+      [
+        pruebas('apps/worker/tests/cola'),
+        'la sincronización de estrellas, sin repositorio, deja una sola esperando por cuenta',
+      ],
+      [
+        pruebas('apps/web/tests/github-connection'),
+        'varias conexiones simultáneas de la misma cuenta responden 202',
+      ],
+    ],
+  },
+  {
+    id: 'H-32-reintento',
+    que: 'una sincronización que falla con otra de la misma cuenta esperando se queda PROCESSING para siempre',
+    fichero: 'packages/db/src/queue.ts',
+    cambios: [
+      [
+        '    if (!isUniqueViolation(requeueError)) throw requeueError\n',
+        '    throw requeueError\n',
+      ],
+    ],
+    muerden: [
+      [
+        pruebas('apps/worker/tests/cola'),
+        'si al reintentar ya espera otra sincronización de la misma cuenta',
+      ],
+    ],
+  },
+  {
+    id: 'H-33',
+    que: 'el contrato de GET /api/v1/github-connection rechaza la respuesta sin conexión, { data: null }',
+    fichero: 'apps/web/src/openapi/document.ts',
+    cambios: [
+      ['        z.union([githubConnection, z.null()]),', '        githubConnection.nullable(),'],
+    ],
+    muerden: [
+      [
+        pruebas('apps/web/tests/github-connection'),
+        'el contrato de GET admite la respuesta sin conexión',
+      ],
+    ],
+  },
+  {
+    id: 'H-34',
+    que: 'el comentario del cupo de GitHub vuelve a contar cuatro llamadas por refresco con push',
+    fichero: 'apps/worker/src/refresh.ts',
+    cambios: [['de 120 a 600 llamadas por hora', 'de 120 a 480 llamadas por hora']],
+    muerden: [
+      [
+        pruebas('apps/worker/tests/refresco'),
+        'el cupo que declara el comentario de REFRESH_PER_PASS',
+      ],
+    ],
+  },
+  {
+    id: 'H-35',
+    que: 'el diagrama del modelo de datos vuelve a dibujar un background_jobs.user_id que no existe',
+    fichero: 'docs/data-model.md',
+    cambios: [['        int max_attempts\n', '        uuid user_id FK\n']],
+    muerden: [
+      [VERIFICADOR, 'El diagrama de data-model.md tiene las tablas y columnas del esquema'],
+    ],
+  },
+  {
+    id: 'H-37-arquitectura',
+    que: 'la arquitectura vuelve a leer los imports «una vez exista el código»',
+    fichero: 'docs/architecture.md',
+    cambios: [
+      [
+        'Las flechas son dependencias leídas de los imports, no llamadas',
+        'Las flechas son dependencias leídas de los imports una vez exista el código, no llamadas',
+      ],
+    ],
+    muerden: [[VERIFICADOR, 'Ningún documento vivo habla del código como si faltara']],
+  },
+  {
+    id: 'H-37-runbook',
+    que: 'el runbook vuelve a decir que no hay código',
+    fichero: 'docs/runbooks.md',
+    cambios: [
+      [
+        'Se borra solo `repogithubmind_test`, nunca la de desarrollo,',
+        'Todavía no hay código; se borra solo `repogithubmind_test`, nunca la de desarrollo,',
+      ],
+    ],
+    muerden: [[VERIFICADOR, 'Ningún documento vivo habla del código como si faltara']],
+  },
+  {
+    id: 'RGM-7-puntuacion',
+    que: 'un enlace de un chat seguido de un punto o una exclamación vuelve a contar como inválido',
+    fichero: 'packages/shared/src/github-url.ts',
+    cambios: [["parseGitHubUrl(candidate.replace(/[.,;:!?]+$/, ''))", 'parseGitHubUrl(candidate)']],
+    muerden: [
+      [
+        pruebas('packages/shared/tests/import'),
+        'un enlace seguido de puntuación en un chat cuenta como repositorio',
+      ],
+    ],
+  },
+  {
+    id: 'RGM-7-reservadas',
+    que: 'github.com/topics/rag vuelve a contar como el repositorio topics/rag',
+    fichero: 'packages/shared/src/github-url.ts',
+    cambios: [['  if (RESERVED_OWNERS.has(owner)) throw new InvalidGitHubUrlError()\n', '']],
+    muerden: [
+      [
+        pruebas('packages/shared/tests/import'),
+        'una página de GitHub que no es un repositorio cuenta como inválida',
+      ],
+      [pruebas('packages/shared/tests/github-url'), 'rechaza https://github.com/topics/rag'],
+    ],
+  },
+  {
+    id: 'RGM-7-clasificar',
+    que: 'la vista previa vuelve a dar por nuevos los repositorios que ya están en la biblioteca',
+    fichero: 'packages/shared/src/import.ts',
+    cambios: [['fresh: refs.filter((ref) => !saved.has(ref.fullName)),', 'fresh: refs,']],
+    muerden: [
+      [
+        pruebas('packages/shared/tests/import'),
+        'reparte entre nuevos y ya guardados en el orden del texto',
+      ],
+    ],
+  },
+  {
+    id: 'RGM-7-texto-maximo',
+    que: 'el texto de una importación vuelve a no tener tamaño máximo',
+    fichero: 'packages/shared/src/schemas.ts',
+    cambios: [['.max(IMPORT_MAX_CHARS, `', '.max(Infinity, `']],
+    muerden: [
+      [
+        pruebas('packages/shared/tests/import'),
+        'el texto no puede ir vacío, pasar del límite ni llevar campos de más',
+      ],
+    ],
+  },
+  {
+    id: 'RGM-7-otra-cuenta',
+    que: 'la vista previa vuelve a dar por guardado lo que está en la biblioteca de otra cuenta',
+    fichero: 'apps/web/src/modules/imports/service.ts',
+    cambios: [['            eq(userRepositories.userId, userId),\n', '']],
+    muerden: [
+      [
+        pruebas('apps/web/tests/imports'),
+        'la vista previa reparte contra la biblioteca de la sesión',
+      ],
+    ],
+  },
+  {
+    id: 'RGM-7-progreso-ajeno',
+    que: 'el progreso de una importación vuelve a contar las importaciones de otras cuentas',
+    fichero: 'apps/web/src/modules/imports/service.ts',
+    cambios: [["        sql`${backgroundJobs.payload}->>'userId' = ${userId}`,\n", '']],
+    muerden: [
+      [pruebas('apps/web/tests/imports'), 'el progreso cuenta solo las importaciones de la sesión'],
+    ],
+  },
+  {
+    id: 'RGM-7-cuerpo',
+    que: 'la vista previa vuelve al límite general de 64 KB y rechaza un chat exportado',
+    fichero: 'apps/web/src/app/api/v1/imports/preview/route.ts',
+    cambios: [[', { maxBytes: IMPORT_MAX_BODY_BYTES })', ')']],
+    muerden: [[pruebas('apps/web/tests/imports'), 'un texto de más de 64 KB se acepta']],
+  },
+  {
+    id: 'RGM-7-maximo-repositorios',
+    que: 'una importación vuelve a aceptar cualquier número de repositorios',
+    fichero: 'apps/web/src/modules/imports/service.ts',
+    cambios: [['if (refs.length > IMPORT_MAX_REPOSITORIES) {', 'if (false) {']],
+    muerden: [
+      [
+        pruebas('apps/web/tests/imports'),
+        'más repositorios de los que admite una importación es 422 sobre text',
+      ],
+    ],
+  },
+  {
+    id: 'RGM-7-duplicados',
+    que: 'importar dos veces el mismo texto vuelve a fallar en vez de no duplicar',
+    fichero: 'packages/db/src/queue.ts',
+    cambios: [['    .onConflictDoNothing()\n', '']],
+    muerden: [
+      [
+        pruebas('apps/web/tests/imports'),
+        'importar encola solo los nuevos, con la cuenta de la sesión, y repetirlo no duplica',
+      ],
+    ],
+  },
+  {
+    id: 'RGM-7-limite',
+    que: 'la vista previa vuelve a no contar en el límite por cuenta',
+    fichero: 'apps/web/src/app/api/v1/imports/preview/route.ts',
+    cambios: [['  checkRateLimit(`import:${user.id}`)\n', '']],
+    muerden: [
+      [
+        pruebas('apps/web/tests/imports'),
+        'sin sesión es 401, y pasar el límite de la cuenta es 429',
+      ],
+    ],
+  },
+  {
+    id: 'RGM-7-conocido',
+    que: 'el worker vuelve a pedir a GitHub un repositorio que el sistema ya conoce',
+    fichero: 'apps/worker/src/import.ts',
+    cambios: [
+      ['let repositoryId = known?.id', 'let repositoryId = undefined as string | undefined'],
+    ],
+    muerden: [
+      [
+        pruebas('apps/worker/tests/importacion'),
+        'un repositorio que el sistema ya conoce entra en la biblioteca sin llamar a GitHub',
+      ],
+    ],
+  },
+  {
+    id: 'RGM-7-desconocido',
+    que: 'un repositorio que GitHub no conoce vuelve a fallar el trabajo y reintentarse',
+    fichero: 'apps/worker/src/import.ts',
+    cambios: [["      if (error instanceof RepositoryNotFoundError) return 'gone'\n", '']],
+    muerden: [
+      [
+        pruebas('apps/worker/tests/importacion'),
+        'un repositorio que GitHub no conoce termina sin tocar la biblioteca',
+      ],
+    ],
+  },
+  {
+    id: 'H-31-importar',
+    que: 'el texto de una importación enviado antes de hidratar vuelve a salir en la URL',
+    fichero: 'apps/web/src/components/import-view.tsx',
+    cambios: [['        method="post"\n        onSubmit={review}', '        onSubmit={review}']],
+    muerden: [
+      [PLAYWRIGHT, 'el texto de una importación enviado antes de hidratar no sale en la URL'],
+    ],
+  },
+  {
+    id: 'RGM-7-navegacion',
+    que: 'la pantalla de importar vuelve a no estar en la navegación',
+    fichero: 'apps/web/src/components/app-shell.tsx',
+    cambios: [["  { href: '/import', label: 'Importar', icon: ClipboardPaste },\n", '']],
+    muerden: [[PLAYWRIGHT, 'pegar un chat con enlaces, ver la vista previa e importar los nuevos']],
+  },
+  {
+    id: 'H-38',
+    que: 'esperar la ventana de rate limit de GitHub vuelve a gastar un intento del trabajo',
+    fichero: 'packages/db/src/queue.ts',
+    cambios: [
+      [
+        'const exhausted = permanent || (!waited && job.attempts >= job.maxAttempts)',
+        'const exhausted = permanent || job.attempts >= job.maxAttempts',
+      ],
+    ],
+    muerden: [
+      [pruebas('apps/worker/tests/cola'), 'esperar la ventana de GitHub no gasta intentos'],
+    ],
+  },
+  {
+    id: 'H-38-devolver',
+    que: 'el trabajo que espera la ventana de GitHub vuelve a quedarse con el intento que sumó al tomarlo',
+    fichero: 'packages/db/src/queue.ts',
+    cambios: [
+      ['        ...(waited ? { attempts: sql`${backgroundJobs.attempts} - 1` } : {}),\n', ''],
+    ],
+    muerden: [
+      [pruebas('apps/worker/tests/cola'), 'esperar la ventana de GitHub no gasta intentos'],
     ],
   },
 ]

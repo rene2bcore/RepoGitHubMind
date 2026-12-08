@@ -35,6 +35,8 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.0
     environment:
       POSTGRES_USER: rgm
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en docker/.env}
@@ -57,6 +59,7 @@ services:
     # Migraciones y después el seed, que en producción solo siembra la
     # taxonomía (idempotente): sin catálogo, la IA no puede clasificar nada.
     command: ['sh', '-c', 'node --import tsx src/migrate.ts && node --import tsx src/seed.ts']
+    mem_limit: 768m
     depends_on:
       postgres:
         condition: service_healthy
@@ -68,6 +71,8 @@ services:
       context: ..
       dockerfile: docker/Dockerfile.web
     restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.0
     environment: *app-env
     ports:
       - '127.0.0.1:${WEB_PORT:-3000}:3000'
@@ -78,6 +83,8 @@ services:
   worker:
     image: repogithubmind-worker:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
     environment: *app-env
     depends_on:
       migrate:
@@ -90,8 +97,13 @@ services:
     profiles: ['tunnel']
     restart: unless-stopped
     command: ['tunnel', '--no-autoupdate', 'run']
+    mem_limit: 256m
+    cpus: 0.5
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+      # Ingress de un túnel creado con `cloudflared tunnel create`, que no
+      # guarda configuración en Cloudflare. Si el túnel la guarda, gana esa.
+      TUNNEL_URL: http://web:3000
     depends_on:
       - web
 

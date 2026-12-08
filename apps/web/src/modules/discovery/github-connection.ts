@@ -1,5 +1,5 @@
-import { and, eq, sql } from 'drizzle-orm'
-import { backgroundJobs, enqueueJob, getDb, githubConnections } from '@rgm/db'
+import { eq } from 'drizzle-orm'
+import { enqueueJob, getDb, githubConnections } from '@rgm/db'
 import { getGitHubProvider } from '@rgm/github'
 import { NotFoundError, type GitHubConnection, type GitHubConnectionBody } from '@rgm/shared'
 
@@ -34,7 +34,8 @@ export async function getGitHubConnection(userId: string): Promise<GitHubConnect
  *
  * Volver a conectar, con el mismo usuario o con otro, es «sincronizar
  * ahora». No se encola una segunda sincronización mientras haya una
- * esperando: la que espera leerá el usuario vigente al empezar.
+ * esperando, ni con dos conexiones simultáneas: lo impide el índice único de
+ * la cola (H-32), y la que espera leerá el usuario vigente al empezar.
  */
 export async function connectGitHub(
   userId: string,
@@ -51,18 +52,7 @@ export async function connectGitHub(
       set: { username: login, status: 'QUEUED', lastError: null, updatedAt: now },
     })
     .returning()
-  const [waiting] = await db
-    .select({ id: backgroundJobs.id })
-    .from(backgroundJobs)
-    .where(
-      and(
-        eq(backgroundJobs.type, 'SYNC_GITHUB_STARS'),
-        eq(backgroundJobs.status, 'QUEUED'),
-        sql`${backgroundJobs.payload}->>'userId' = ${userId}`,
-      ),
-    )
-    .limit(1)
-  if (!waiting) await enqueueJob('SYNC_GITHUB_STARS', null, { userId }, db)
+  await enqueueJob('SYNC_GITHUB_STARS', null, { userId }, db)
   return toConnection(row!)
 }
 

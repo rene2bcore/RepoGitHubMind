@@ -55,6 +55,14 @@ La severidad no se escribe: es un criterio que quien escribe inventa. El orden e
 | H-28 | La lista blanca de las trazas dejaba pasar cualquier atributo `rgm.*` con su valor                    | Resuelto · `feat/s14-observabilidad-y-seguridad` 2026-12-01           |
 | H-29 | El acento no llegaba a 4,5:1 en botones y chips, y el código del README no se recorría con el teclado | Resuelto · `feat/s12-sistema-de-diseno` 2026-12-01                    |
 | H-30 | El worker guardaba y escribía en el log los parámetros de una consulta fallida                        | Resuelto · `feat/s15-evaluacion-rag` 2026-12-02                       |
+| H-31 | Enviado antes de hidratar, el acceso ponía la contraseña en la URL, y el detalle las notas            | Resuelto · `fix/RGM-2-acceso-sin-credenciales-en-url` 2026-12-03      |
+| H-32 | Dos sincronizaciones de estrellas de la misma cuenta podían quedar en cola                            | Resuelto · `fix/revision-d1-d2` 2026-12-07                            |
+| H-33 | El contrato de `GET /api/v1/github-connection` rechazaba la respuesta sin conexión                    | Resuelto · `fix/revision-d1-d2` 2026-12-07                            |
+| H-34 | El comentario del cupo de GitHub contaba cuatro llamadas por refresco con push, y son cinco           | Resuelto · `fix/revision-d1-d2` 2026-12-07                            |
+| H-35 | El diagrama del modelo de datos dibujaba un `background_jobs.user_id` que no existe                   | Resuelto · `fix/revision-d1-d2` 2026-12-07                            |
+| H-36 | Sin `deploy/backup.env`, el backup se queda en el VPS y el script sale bien                           | Abierto                                                               |
+| H-37 | Los documentos de diseño seguían diciendo que no había código, y dibujaban lo que no existe           | Resuelto · `docs/revision-lidr-documentacion` 2026-12-08              |
+| H-38 | Esperar la ventana de rate limit de GitHub gastaba un intento del trabajo                             | Resuelto · `feat/RGM-7-importacion-masiva` 2026-12-08                 |
 
 ## Plantilla de entrada
 
@@ -590,6 +598,154 @@ H-22 sacó los parámetros del log de la web, pero el worker quedó fuera:
 **Estado:** Resuelto en `feat/s15-evaluacion-rag` el 2026-12-02. `paraElLog` sale de `apps/web/src/lib/http.ts` a `packages/shared/src/log.ts`, y la usan la web y el worker. `mensajeSinDatos`, al lado, es lo que `failJob` guarda: el mensaje tal cual, salvo en un fallo de consulta, que queda en sentencia y causa.
 
 **Qué lo vigila:** la prueba de arriba para `last_error`; para el log del worker, que es el bucle del proceso y no se importa en una prueba, la comprobación «El worker no escribe un error crudo en el log» de `scripts/verificar-docs.mjs`; `apps/web/tests/errores.test.ts` · «el log de un fallo de consulta no lleva sus parámetros» para el formato; y las entradas `H-22`, `H-30` y `H-30-log` de `scripts/mutaciones.mjs`.
+
+## H-31 · Enviado antes de hidratar, el acceso ponía la contraseña en la URL, y el detalle las notas
+
+**Rama:** `main` (029c53a) · **Fecha:** 2026-12-03 · **Origen:** recorrido a mano de RGM-15 en `localhost`, con la página aún sin hidratar
+
+Los formularios de acceso, registro y «Mis datos» no declaraban `method`. Hasta que React hidrata, el envío lo hace el navegador, y sin `method` es un `GET` con los campos en la URL:
+
+- `/login` → `GET /login?email=ada%40example.com&password=…`
+- `/register` → `GET /register?email=…&password=…&passwordConfirmation=…`
+- `/repositories/:id` → `GET /repositories/:id?notes=…`
+
+**Cómo se verificó:** `apps/web/e2e/sin-javascript.e2e.ts`, con JavaScript apagado en el navegador: los tres casos en rojo con esas URL, y en verde con `method="post"`. El `POST` llega a la ruta de la página, que responde la misma pantalla sin tocar la API; los tres casos comprueban que no es un 5xx y que la pantalla sigue ahí.
+
+**Reproducción:** quitar `method="post"` de `apps/web/src/components/auth-form.tsx` y ejecutar `pnpm --filter web exec playwright test e2e/sin-javascript.e2e.ts --project=escritorio`.
+
+**Daño:** el email y la contraseña, o las notas privadas, en la barra de direcciones, en el historial del navegador y en cualquier log que registre URLs, cuando alguien envía el formulario antes de que cargue el JavaScript · **Radio:** 2 sitios: `apps/web/src/components/auth-form.tsx:80` (acceso y registro), `apps/web/src/components/personal-editor.tsx:44` · **Reversibilidad:** sí · **Precedencia:** ninguna
+
+**Estado:** Resuelto en `fix/RGM-2-acceso-sin-credenciales-en-url` el 2026-12-03. Los otros formularios con campos con nombre son el de guardar por URL, cuya URL de GitHub no es privada, y el buscador de la biblioteca, que es un `GET` a `/search` a propósito.
+
+**Qué lo vigila:** `apps/web/e2e/sin-javascript.e2e.ts` (3 casos); las entradas `H-31` y `H-31-notas` de `scripts/mutaciones.mjs`.
+
+## H-32 · Dos sincronizaciones de estrellas de la misma cuenta podían quedar en cola
+
+**Rama:** `fix/revision-d1-d2` · **Fecha:** 2026-12-07 · **Origen:** revisión adversarial del PR #28 (RGM-15) en CI; el PR entró en `main` con el hallazgo abierto
+
+El índice único de la cola es sobre `(type, repository_id)` mientras el trabajo está activo, y en PostgreSQL dos `NULL` no chocan: para `SYNC_GITHUB_STARS`, que no lleva repositorio, ese índice no deduplica nada. Lo único que evitaba la segunda era `connectGitHub`, que miraba si ya había una esperando y después encolaba: dos sentencias sin nada que las haga atómicas. Una conexión desde la web y la pasada del programador del worker, que son dos procesos, podían pasar las dos por el hueco.
+
+El arreglo:
+
+- Un índice único parcial sobre `payload->>'userId'` para `SYNC_GITHUB_STARS` en `QUEUED`. `connectGitHub` encola sin mirar antes; el `on conflict do nothing` de `enqueueJob`, sin objetivo, cubre los dos índices, y el `insert` del programador también lo lleva.
+- Solo `QUEUED`: mientras una sincronización corre, puede esperar otra que lea el usuario de GitHub vigente, como antes. Eso abre un caso nuevo: si la que corre falla y vuelve a la cola, choca con la que espera. `failJob` lo detecta y la deja `FAILED`. Sin eso se habría quedado `PROCESSING` para siempre, y el programador, que no encola mientras haya una `PROCESSING`, no habría vuelto a sincronizar esa cuenta.
+- Dos migraciones aditivas. La `0009`, personalizada, deja la más antigua de cada cuenta si una base ya tenía repetidas, porque con ellas el índice no se podría crear; repetirla no borra nada más. La `0010`, generada, crea el índice.
+
+**Cómo se verificó:** con el índice borrado de la base de pruebas, `apps/worker/tests/cola.test.ts` · «la sincronización de estrellas, sin repositorio, deja una sola esperando por cuenta aunque se encole a la vez» sale en rojo con dos filas, y «si al reintentar ya espera otra sincronización de la misma cuenta…» con `requeued` y dos esperando; con el índice, las dos en verde. Dentro de un solo proceso la carrera de `connectGitHub` no se reprodujo: con el código anterior y sin el índice, ocho `PUT` simultáneos de la misma cuenta dejaron una sola fila en tres ejecuciones. El hueco está entre procesos, y la prueba de la cola lo cierra donde se puede ver.
+
+**Reproducción:** `docker exec rgm-postgres psql -U rgm -d repogithubmind_test -c 'drop index background_jobs_stars_sync_queued_unique'` y `pnpm vitest run apps/worker/tests/cola`. El índice se vuelve a crear con la sentencia de `packages/db/migrations/0010_una_sincronizacion_en_cola.sql`.
+
+**Daño:** la sincronización se repite: el mismo trabajo dos veces y hasta diez llamadas más a GitHub por cuenta · **Radio:** 4 sitios: `packages/db/src/schema.ts:318`, `packages/db/src/queue.ts:104`, `apps/web/src/modules/discovery/github-connection.ts:55`, `apps/worker/src/refresh.ts:123` · **Reversibilidad:** el código, sí; la `0009` borra las repetidas que encuentre, que harían el mismo trabajo que la que queda · **Precedencia:** ninguna
+
+**Estado:** Resuelto en `fix/revision-d1-d2` el 2026-12-07.
+
+**Qué lo vigila:** las dos pruebas de `cola.test.ts` de arriba; `apps/web/tests/github-connection.test.ts` · «varias conexiones simultáneas de la misma cuenta responden 202 y dejan una sola sincronización», que se pone en rojo si `enqueueJob` deja de tolerar el índice nuevo; las entradas `H-32-cola-por-cuenta` y `H-32-reintento` de `scripts/mutaciones.mjs`. Las migraciones no tienen mutación: la base de pruebas se migra una vez y no se rehace en cada ejecución.
+
+## H-33 · El contrato de `GET /api/v1/github-connection` rechazaba la respuesta sin conexión
+
+**Rama:** `fix/revision-d1-d2` · **Fecha:** 2026-12-07 · **Origen:** revisión adversarial del PR #28 (RGM-15) en CI; el PR entró en `main` con el hallazgo abierto
+
+`githubConnection.nullable()` sobre un componente registrado sale de `zod-to-openapi` como `allOf: [{ $ref: GitHubConnection }, { type: ["object", "null"] }]`. Un `allOf` exige las dos ramas, y la primera es un objeto: `{ "data": null }`, que es lo que la API responde a una cuenta sin conexión, no valida contra el contrato. Un cliente generado desde `openapi.json` habría rechazado la respuesta. Era el único `allOf` del contrato.
+
+El arreglo es `z.union([githubConnection, z.null()])`, que sale como `anyOf` con `{ "type": "null" }`. El contrato se regenera; la versión sigue en 0.8.0 porque la API no cambia, solo su descripción.
+
+**Cómo se verificó:** `apps/web/tests/github-connection.test.ts` · «el contrato de GET admite la respuesta sin conexión, { data: null }» lee la respuesta real de una cuenta sin conexión y comprueba que el esquema del contrato admite `null`. En rojo con `.nullable()`, en verde con la unión.
+
+**Reproducción:** en `apps/web/src/openapi/document.ts`, `githubConnection.nullable()` en la respuesta 200 del GET, y `pnpm vitest run apps/web/tests/github-connection`.
+
+**Daño:** un cliente generado desde el contrato rechaza `{ "data": null }` · **Radio:** 1 sitio: `apps/web/src/openapi/document.ts:266` · **Reversibilidad:** sí · **Precedencia:** ninguna
+
+**Estado:** Resuelto en `fix/revision-d1-d2` el 2026-12-07.
+
+**Qué lo vigila:** la prueba de arriba y la entrada `H-33` de `scripts/mutaciones.mjs`; `pnpm openapi:check`, que pone CI en rojo si el fichero versionado no es el generado.
+
+## H-34 · El comentario del cupo de GitHub contaba cuatro llamadas por refresco con push, y son cinco
+
+**Rama:** `fix/revision-d1-d2` · **Fecha:** 2026-12-07 · **Origen:** revisión adversarial del PR #32 (RGM-16) en CI; el PR entró en `main` con el hallazgo abierto
+
+El comentario de `REFRESH_PER_PASS` decía 480 llamadas por hora si todos los repositorios recibían un push: 120 refrescos por cuatro. Con push, el refresco hace la llamada del resumen y después `fetchRepository`, que son cuatro más (repositorio, lenguajes, README y release): cinco, 600 por hora. Con las 120 de las conexiones, el peor caso son 720 de las 5 000 del token, un 14,4 % y no «menos del 10 %». El cupo sigue cabiendo; lo que fallaba era la cuenta escrita, que es la que alguien usaría para subir `REFRESH_PER_PASS`.
+
+El comentario dice ahora la cuenta correcta, y una prueba la saca de contar: refresca con el proveedor real sobre un `fetch` grabado, cuenta las peticiones con y sin push, multiplica por las constantes y exige que el comentario diga ese resultado. `SCHEDULE_MS` pasa de `apps/worker/src/index.ts` a `refresh.ts` para que la prueba lo lea.
+
+**Cómo se verificó:** con «480» en el comentario, `apps/worker/tests/refresco.test.ts` · «el cupo que declara el comentario de REFRESH_PER_PASS es el que sale de contar las llamadas a GitHub» en rojo; con 600, en verde.
+
+**Reproducción:** en `apps/worker/src/refresh.ts`, escribir «de 120 a 480 llamadas por hora» y ejecutar `pnpm vitest run apps/worker/tests/refresco`.
+
+**Daño:** una cuenta del cupo equivocada en el sitio donde se decide cuánto refrescar · **Radio:** 1 sitio: `apps/worker/src/refresh.ts:12` · **Reversibilidad:** sí · **Precedencia:** ninguna
+
+**Estado:** Resuelto en `fix/revision-d1-d2` el 2026-12-07.
+
+**Qué lo vigila:** la prueba de arriba, que también se pone en rojo si cambia una constante o el número de llamadas sin cambiar el comentario, y la entrada `H-34` de `scripts/mutaciones.mjs`.
+
+## H-35 · El diagrama del modelo de datos dibujaba un `background_jobs.user_id` que no existe
+
+**Rama:** `fix/revision-d1-d2` · **Fecha:** 2026-12-07 · **Origen:** al redactar la entrega final, contrastando `docs/data-model.md` con `packages/db/src/schema.ts`
+
+El `erDiagram` dibujaba `background_jobs.user_id` como clave ajena, y el esquema nunca la tuvo: la cuenta de una sincronización va en `payload.userId`. Faltaba `max_attempts`. El texto también se había quedado atrás: migraciones «`0000` a `0005`»; el token de sesión «opaco» cuando desde la `0006` se guarda su SHA-256; los «snapshots históricos» como pendientes cuando `repository_snapshots` existe desde RGM-16; `pg-boss` como opción viva cuando ADR-0010 eligió la tabla propia; y sin los índices únicos de la cola. Nada lo comprobaba: el verificador miraba que el documento existiera, no lo que decía.
+
+El documento se pone al día, y `scripts/verificar-docs.mjs` gana una comprobación que contrasta cada `pgTable` del esquema con su bloque del diagrama, columna a columna. Una tabla solo puede quedar fuera si el texto la nombra «(no dibujada)», como `verification_tokens`.
+
+**Cómo se verificó:** con `uuid user_id FK` de vuelta en `background_jobs`, la comprobación sale en rojo con «background_jobs sin max_attempts; background_jobs dibuja user_id, que no existe»; con el documento al día, en verde.
+
+**Reproducción:** en `docs/data-model.md`, cambiar `int max_attempts` de `background_jobs` por `uuid user_id FK` y ejecutar `node scripts/verificar-docs.mjs`.
+
+**Daño:** quien lea el modelo para escribir una consulta o una migración la escribe contra una columna que no existe · **Radio:** 1 sitio: `docs/data-model.md:194` · **Reversibilidad:** sí · **Precedencia:** ninguna
+
+**Estado:** Resuelto en `fix/revision-d1-d2` el 2026-12-07.
+
+**Qué lo vigila:** la comprobación «El diagrama de data-model.md tiene las tablas y columnas del esquema» y la entrada `H-35` de `scripts/mutaciones.mjs`. Lo que el diagrama no recoge (tipos, notas, la tabla de restricciones e índices) sigue sin comprobación.
+
+## H-36 · Sin `deploy/backup.env`, el backup se queda en el VPS y el script sale bien
+
+**Rama:** `main` · **Fecha:** 2026-12-08 · **Origen:** revisión adversarial del PR #36 (RGM-14) en CI, confirmado en el primer despliegue
+
+`deploy/backup.sh` sube cada dump a Cloudflare R2 solo si existe `deploy/backup.env`. Sin él escribe el dump en el VPS, avisa por stderr y sale con 0: quien mire el código de salida, o el cron, ve un backup bueno. Es el estado de producción desde el primer despliegue, porque no hay bucket ni credenciales de R2. La cabecera del propio script dice por qué no basta: un backup que vive solo en el servidor se pierde con el servidor.
+
+**Cómo se verificó:** en el VPS, el 2026-12-08, con el stack arriba y sin `deploy/backup.env`: `deploy/backup.sh` escribió `backups/diario/repogithubmind-20261208T053410Z.dump`, imprimió «sin deploy/backup.env, solo copia local» y salió con 0.
+
+**Reproducción:** con el stack de producción arriba y sin `deploy/backup.env`, `APP_DIR=$PWD deploy/backup.sh; echo $?`.
+
+**Daño:** si se pierde el VPS se pierden la base y todos sus backups, y nada lo ha avisado · **Radio:** 1 sitio: `deploy/backup.sh:60` · **Reversibilidad:** sí · **Precedencia:** ninguna
+
+**Estado:** Abierto. Se cierra con un bucket de R2, su token limitado a ese bucket en `deploy/backup.env` del VPS y una subida comprobada; después, que sin ese fichero el script salga distinto de cero.
+
+**Qué lo vigila:** nada todavía. La única señal es esa línea en `backups/backup.log` del VPS.
+
+## H-37 · Los documentos de diseño seguían diciendo que no había código, y dibujaban lo que no existe
+
+**Rama:** `docs/revision-lidr-documentacion` · **Fecha:** 2026-12-08 · **Origen:** revisión de LIDR de la primera entrega (2026-11-02), apartado «Documentos que no han seguido al código»
+
+Tres entregas después de que hubiera código, `docs/architecture.md` abría con «no hay código todavía» y leía las flechas de los imports «una vez exista el código». Dibujaba la cola como «pg-boss o equivalente», cuando ADR-0010 decidió una tabla propia; en la web, pantallas y servicios de importación y recomendación y un `src/lib/errors.ts` que nunca existieron; en el worker, un `src/jobs/` y un trabajo `BULK_IMPORT` sin manejador. Y no dibujaba lo que sí hay: la web llama a GitHub al guardar y al proveedor de IA al buscar, y el worker importa estrellas, refresca cada día y purga sesiones. `docs/runbooks.md` decía «no hay código» y «hasta que exista `package.json`», y daba la producción por no ejecutada. `docs/api/README.md` contaba solo las cuatro rutas de `auth` de trece, y nombraba Server Actions que el código no tiene. `SECURITY.md` prometía una comprobación del verificador «cuando exista el código» que nunca se escribió.
+
+Ninguna comprobación lo vio porque ninguna leía esos documentos contra el código. Son el contexto que lee la IA antes de cada tanda de trabajo: un diagrama con una cola que no existe es una instrucción para construirla.
+
+Los documentos se reescriben contra el código, cada caja con el fichero donde vive, y `scripts/verificar-docs.mjs` gana una comprobación que rechaza las frases de antes del código en `docs/` y en los documentos de la raíz, fuera de los históricos (hallazgos, ADR, prompts, changelog).
+
+**Cómo se verificó:** antes de reescribir los documentos, la comprobación nueva sale en rojo con `docs/architecture.md`, `docs/runbooks.md` y `SECURITY.md`; con ellos al día, en verde. Las entradas `H-37-arquitectura` y `H-37-runbook` de `scripts/mutaciones.mjs` devuelven las frases y la ponen en rojo por ese motivo.
+
+**Reproducción:** en `docs/architecture.md`, volver a escribir «Las flechas son dependencias leídas de los imports una vez exista el código» y ejecutar `node scripts/verificar-docs.mjs`.
+
+**Daño:** quien lea la arquitectura, persona o agente, construye contra un diseño que el código abandonó · **Radio:** 4 ficheros: `docs/architecture.md:5`, `docs/runbooks.md:5`, `docs/api/README.md:5`, `SECURITY.md:13` · **Reversibilidad:** sí · **Precedencia:** H-35, la misma deriva en el modelo de datos
+
+**Estado:** Resuelto en `docs/revision-lidr-documentacion` el 2026-12-08.
+
+**Qué lo vigila:** la comprobación «Ningún documento vivo habla del código como si faltara» y las entradas `H-37-arquitectura` y `H-37-runbook` de `scripts/mutaciones.mjs`. Vigila las frases, no el dibujo: un diagrama que vuelva a nombrar un fichero que no existe no lo detecta nada.
+
+## H-38 · Esperar la ventana de rate limit de GitHub gastaba un intento del trabajo
+
+**Rama:** `main` · **Fecha:** 2026-12-08 · **Origen:** al escribir RGM-7, contando cuántas importaciones caben en la ventana de GitHub sin token
+
+`claimJob` suma un intento al tomar el trabajo y `failJob` lo da por agotado con `attempts >= max_attempts`, también cuando el error trae `retryAfter`: el trabajo no falló, esperó a que GitHub lo dejara pasar. `max_attempts` es 3. Sin `GITHUB_TOKEN`, GitHub da 60 peticiones por hora y cada repositorio nuevo gasta 4, así que caben 15 por ventana: de una importación de 100 repositorios desconocidos, unos 45 entran y el resto queda `FAILED` a la tercera ventana, sin que nadie lo haya pedido. Mientras el proveedor está bloqueado ni siquiera llama a GitHub: cada trabajo tomado gasta su intento contra `blockedUntil` sin red.
+
+**Cómo se verificó:** `apps/worker/tests/cola.test.ts` · «esperar la ventana de GitHub no gasta intentos», escrita antes del arreglo, salió en rojo: un trabajo con `max_attempts` 3 quedaba `FAILED` en la tercera ventana, y uno que ya había fallado dos veces, en la primera.
+
+**Reproducción:** `pnpm vitest run apps/worker/tests/cola` con `failJob` sin el trato de `retryAfter`.
+
+**Daño:** una importación grande sin token pierde la mayoría de sus repositorios, que hay que volver a importar a mano; lo mismo, en menor medida, cualquier trabajo que GitHub o la IA frenen tres veces · **Radio:** 1 sitio, `failJob`: `packages/db/src/queue.ts:107` y el `update` que reencola · **Reversibilidad:** sí; los trabajos que ya quedaron `FAILED` siguen así · **Precedencia:** ninguna
+
+**Estado:** Resuelto. Con `retryAfter`, `failJob` reencola sin dar el trabajo por agotado y devuelve el intento que `claimJob` sumó. Un trabajo que GitHub frena siempre espera ventana tras ventana sin coste: no llama hasta que pasa.
+
+**Qué lo vigila:** la prueba de arriba y las mutaciones `H-38` (agotar con `retryAfter`) y `H-38-devolver` (no devolver el intento) del catálogo.
 
 ## Procedimiento al cambiar de rama base
 

@@ -68,15 +68,36 @@
     {
       "idx": 9,
       "version": "7",
-      "when": 1796347524803,
-      "tag": "0009_trending",
+      "when": 1796705953778,
+      "tag": "0009_sincronizaciones_repetidas",
       "breakpoints": true
     },
     {
       "idx": 10,
       "version": "7",
-      "when": 1796347526122,
-      "tag": "0010_details_backfill",
+      "when": 1796705955781,
+      "tag": "0010_una_sincronizacion_en_cola",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796710653040,
+      "tag": "0011_importacion_masiva",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796715371159,
+      "tag": "0012_trending",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796715376924,
+      "tag": "0013_details_backfill",
       "breakpoints": true
     }
   ]
