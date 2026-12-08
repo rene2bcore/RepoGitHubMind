@@ -60,6 +60,7 @@ La severidad no se escribe: es un criterio que quien escribe inventa. El orden e
 | H-33 | El contrato de `GET /api/v1/github-connection` rechazaba la respuesta sin conexión                    | Resuelto · `fix/revision-d1-d2` 2026-12-07                            |
 | H-34 | El comentario del cupo de GitHub contaba cuatro llamadas por refresco con push, y son cinco           | Resuelto · `fix/revision-d1-d2` 2026-12-07                            |
 | H-35 | El diagrama del modelo de datos dibujaba un `background_jobs.user_id` que no existe                   | Resuelto · `fix/revision-d1-d2` 2026-12-07                            |
+| H-36 | Sin `deploy/backup.env`, el backup se queda en el VPS y el script sale bien                           | Abierto                                                               |
 
 ## Plantilla de entrada
 
@@ -691,6 +692,22 @@ El documento se pone al día, y `scripts/verificar-docs.mjs` gana una comprobaci
 **Estado:** Resuelto en `fix/revision-d1-d2` el 2026-12-07.
 
 **Qué lo vigila:** la comprobación «El diagrama de data-model.md tiene las tablas y columnas del esquema» y la entrada `H-35` de `scripts/mutaciones.mjs`. Lo que el diagrama no recoge (tipos, notas, la tabla de restricciones e índices) sigue sin comprobación.
+
+## H-36 · Sin `deploy/backup.env`, el backup se queda en el VPS y el script sale bien
+
+**Rama:** `main` · **Fecha:** 2026-12-08 · **Origen:** revisión adversarial del PR #36 (RGM-14) en CI, confirmado en el primer despliegue
+
+`deploy/backup.sh` sube cada dump a Cloudflare R2 solo si existe `deploy/backup.env`. Sin él escribe el dump en el VPS, avisa por stderr y sale con 0: quien mire el código de salida, o el cron, ve un backup bueno. Es el estado de producción desde el primer despliegue, porque no hay bucket ni credenciales de R2. La cabecera del propio script dice por qué no basta: un backup que vive solo en el servidor se pierde con el servidor.
+
+**Cómo se verificó:** en el VPS, el 2026-12-08, con el stack arriba y sin `deploy/backup.env`: `deploy/backup.sh` escribió `backups/diario/repogithubmind-20261208T053410Z.dump`, imprimió «sin deploy/backup.env, solo copia local» y salió con 0.
+
+**Reproducción:** con el stack de producción arriba y sin `deploy/backup.env`, `APP_DIR=$PWD deploy/backup.sh; echo $?`.
+
+**Daño:** si se pierde el VPS se pierden la base y todos sus backups, y nada lo ha avisado · **Radio:** 1 sitio: `deploy/backup.sh:60` · **Reversibilidad:** sí · **Precedencia:** ninguna
+
+**Estado:** Abierto. Se cierra con un bucket de R2, su token limitado a ese bucket en `deploy/backup.env` del VPS y una subida comprobada; después, que sin ese fichero el script salga distinto de cero.
+
+**Qué lo vigila:** nada todavía. La única señal es esa línea en `backups/backup.log` del VPS.
 
 ## Procedimiento al cambiar de rama base
 
