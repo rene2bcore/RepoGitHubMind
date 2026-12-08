@@ -71,7 +71,7 @@ Obligatorios antes de considerar producción real (maestro §85). Llegan con RGM
 - `deploy/backup.sh`: `pg_dump` del contenedor `postgres` a `backups/` del VPS y, si existe `deploy/backup.env`, a Cloudflare R2. **En producción solo hay copia local**: no hay bucket ni credenciales de R2 ([H-36](hallazgos.md)). `desplegar.sh` hace uno `predespliegue` antes de migrar.
 - Retención: 7 diarios, 4 semanales, 3 mensuales y 3 predespliegue.
 - `deploy/restaurar.sh`: restaura el último dump en una base nueva `repogithubmind_restore`, cuenta las filas de las tablas principales, exige migraciones registradas y la borra. **No** arranca `web` contra la base restaurada ni entra con un usuario; esa parte de la prueba sigue siendo a mano. Un backup que no se ha restaurado nunca no es un backup.
-- Programación, en el `crontab` del usuario de despliegue (pendiente, ver el checklist): backup diario a las 03:30 UTC y restauración de prueba los lunes a las 04:15 UTC, con la salida en `backups/backup.log` y `backups/restaurar.log`.
+- Programación, en el `crontab` del usuario de despliegue desde el 2026-12-08: backup diario a las 03:30 UTC y restauración de prueba los lunes a las 04:15 UTC, los dos con `APP_DIR=$HOME/repogithubmind` y la salida en `backups/backup.log` y `backups/restaurar.log`.
 
 ## Observabilidad mínima
 
@@ -84,7 +84,8 @@ Logs de `web` y `worker` con `docker compose logs`, errores 5xx con id de petici
 - [x] `~/repogithubmind` clonado y `docker/.env` con permisos `600`. La contraseña de la base, `AUTH_SECRET` y el token del túnel se generaron en el VPS sin imprimirse
 - [x] Túnel `repogithubmind` creado y `githubmind.2bcores.com` enrutado
 - [x] `up -d --build --wait` y `/api/health/ready` en 200 por `https://githubmind.2bcores.com`, con CSP y HSTS en las respuestas
-- [ ] Backup diario programado: falta el `crontab`
+- [x] Backup diario y restauración de prueba semanal en el `crontab` del usuario de despliegue, 2026-12-08
+- [x] `GITHUB_TOKEN` y `AI_API_KEY` en `docker/.env`, con permisos `600`, y la IA encendida, 2026-12-08: el worker arranca con el análisis y los embeddings en OpenRouter y el refresco diario, y `/api/health/ready` sigue en 200
 - [x] Restauración de prueba con `deploy/restaurar.sh`: OK, 9 migraciones en el dump, sobre una base todavía sin cuentas
 - [ ] Flujo entero desde un móvil con datos
 - [x] 2026-12-08, Rene López con Claude Code. Primero `974158a`, la rama de RGM-14, como prueba; después `main` en `33224ed`, con las migraciones hasta la `0010`. El despliegue no falló. Antes de lanzarlo salieron cuatro cosas: el 3000 estaba ocupado (`WEB_PORT=3100`); `preparar-vps.sh` no se puede usar en un VPS compartido; el túnel no tenía ingress (`TUNNEL_URL`); y el `prune` de imágenes era de todo el servidor (ahora solo de este proyecto)
