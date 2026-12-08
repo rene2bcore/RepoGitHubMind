@@ -1,6 +1,6 @@
 # Despliegue en un VPS (Hostinger)
 
-> **Preparado en el código, no ejecutado todavía en el VPS** a 2026-09-14. Las imágenes y `docker/docker-compose.prod.yml` se construyen y levantan en CI en cada push (job «Imágenes de producción y stack arriba») y se probaron en local con GitHub real (RGM-12). El primer despliegue en el VPS es RGM-14: quien lo ejecute fecha aquí qué falló la primera vez.
+> **En producción en https://githubmind.2bcores.com desde el 2026-12-08**, en un VPS que comparte con otras aplicaciones (sección «VPS compartido»). Las imágenes y `docker/docker-compose.prod.yml` se construyen y levantan además en CI en cada push (job «Imágenes de producción y stack arriba»). El registro del primer despliegue está en el checklist del final.
 
 ## Objetivo
 
@@ -32,6 +32,21 @@ curl -fsS http://127.0.0.1:3000/api/health/ready
 
 Vuelta atrás: `git checkout <commit anterior>` y el mismo `up -d --build`. Si la migración nueva ya cambió datos, restaurar el backup de antes del despliegue (sección Backups).
 
+## VPS compartido
+
+Producción vive en un VPS que ya sirve otras aplicaciones; los puertos 80, 443 y 3000 son suyos. Respecto a un VPS propio cambia esto:
+
+- `deploy/preparar-vps.sh` no se ejecuta. Actualiza el sistema, cambia `sshd` y `ufw` y crea usuarios, y en ese servidor eso le toca a quien lo administra. Docker 29 y Compose v5 ya estaban.
+- Despliega un usuario del grupo `docker`, con el código en su home y los scripts llamados con `APP_DIR`:
+
+  ```bash
+  cd ~/repogithubmind && APP_DIR=$HOME/repogithubmind deploy/desplegar.sh   # origin/main, o un commit
+  ```
+
+- `WEB_PORT=3100` en `docker/.env`, porque el 3000 está ocupado. La web escucha solo en `127.0.0.1:3100` y no se abre ningún puerto: lo de fuera entra por el túnel.
+- Todo es del proyecto compose `repogithubmind`: su red, su volumen y sus contenedores, con límite de memoria y CPU por servicio para que un pico suyo no tumbe a las otras aplicaciones. `desplegar.sh` solo borra las imágenes sueltas de este proyecto.
+- `.github/workflows/desplegar.yml` todavía no sirve aquí: entra como `rgm` en `/opt/repogithubmind`. Hacen falta un usuario con una clave dedicada al despliegue y los secretos `VPS_HOST`, `VPS_SSH_KEY` y `VPS_KNOWN_HOSTS` del environment `produccion`, hoy vacíos.
+
 ## Probar el stack de producción en local
 
 ```bash
@@ -47,13 +62,16 @@ Con el puerto 3000 ocupado por `pnpm dev`, `WEB_PORT=3005` en `docker/.env`. `GI
 
 Dominio gestionado en Cloudflare. Un túnel con nombre `repogithubmind` cuyo ingress lleva `app.<dominio>` a `http://web:3000`, y su token en `CLOUDFLARE_TUNNEL_TOKEN`. HTTPS lo pone Cloudflare; `AUTH_URL=https://app.<dominio>` hace que la cookie de sesión salga con `Secure`. `TRUST_PROXY=true` porque Cloudflare escribe `cf-connecting-ip` ([H-07](hallazgos.md)). Regla de rate limiting de Cloudflare en `/api/v1/auth/*` además de la de la aplicación.
 
+En producción el túnel `repogithubmind` se creó con `cloudflared tunnel create` y su DNS con `cloudflared tunnel route dns repogithubmind githubmind.2bcores.com`. Un túnel creado así no guarda ingress en Cloudflare, y sin ingress `cloudflared` manda el tráfico a `localhost:8080`: el compose le pasa `TUNNEL_URL=http://web:3000`. El token se escribió en `docker/.env` del VPS directamente desde `cloudflared tunnel token repogithubmind`, por una tubería SSH, sin pasar por la pantalla. La regla de rate limiting de Cloudflare todavía no está creada.
+
 ## Backups
 
 Obligatorios antes de considerar producción real (maestro §85). Llegan con RGM-14.
 
-- `pg_dump` diario del contenedor `postgres` a un directorio del VPS y a un almacenamiento externo (Cloudflare R2).
-- Retención: 7 diarios, 4 semanales, 3 mensuales.
-- Restauración **probada** antes de dar el despliegue por bueno: restaurar en una base vacía, arrancar `web` contra ella, entrar con un usuario. Un backup que no se ha restaurado nunca no es un backup.
+- `deploy/backup.sh`: `pg_dump` del contenedor `postgres` a `backups/` del VPS y, si existe `deploy/backup.env`, a Cloudflare R2. **En producción solo hay copia local**: no hay bucket ni credenciales de R2 ([H-36](hallazgos.md)). `desplegar.sh` hace uno `predespliegue` antes de migrar.
+- Retención: 7 diarios, 4 semanales, 3 mensuales y 3 predespliegue.
+- `deploy/restaurar.sh`: restaura el último dump en una base nueva `repogithubmind_restore`, cuenta las filas de las tablas principales, exige migraciones registradas y la borra. **No** arranca `web` contra la base restaurada ni entra con un usuario; esa parte de la prueba sigue siendo a mano. Un backup que no se ha restaurado nunca no es un backup.
+- Programación, en el `crontab` del usuario de despliegue (pendiente, ver el checklist): backup diario a las 03:30 UTC y restauración de prueba los lunes a las 04:15 UTC, con la salida en `backups/backup.log` y `backups/restaurar.log`.
 
 ## Observabilidad mínima
 
@@ -61,11 +79,12 @@ Logs de `web` y `worker` con `docker compose logs`, errores 5xx con id de petici
 
 ## Checklist del primer despliegue (RGM-14)
 
-- [ ] VPS Ubuntu 24.04 con clave SSH, usuario de despliegue sin root, SSH sin contraseña, firewall con solo el 22, actualizaciones automáticas
-- [ ] Docker Engine y Compose plugin
-- [ ] `/opt/repogithubmind` clonado y `docker/.env` con valores reales y permisos `600`
-- [ ] Túnel de Cloudflare creado y `app.<dominio>` enrutado
-- [ ] `up -d --build --wait` y `/api/health/ready` en 200 por el dominio
-- [ ] Backup diario programado y **una restauración probada**
+- [ ] VPS Ubuntu 24.04 con clave SSH, usuario de despliegue sin root, SSH sin contraseña, firewall con solo el 22, actualizaciones automáticas. No aplica en el VPS compartido: es de quien lo administra
+- [x] Docker Engine y Compose plugin: Docker 29.9.0 y Compose v5.6.0, ya instalados
+- [x] `~/repogithubmind` clonado y `docker/.env` con permisos `600`. La contraseña de la base, `AUTH_SECRET` y el token del túnel se generaron en el VPS sin imprimirse
+- [x] Túnel `repogithubmind` creado y `githubmind.2bcores.com` enrutado
+- [x] `up -d --build --wait` y `/api/health/ready` en 200 por `https://githubmind.2bcores.com`, con CSP y HSTS en las respuestas
+- [ ] Backup diario programado: falta el `crontab`
+- [x] Restauración de prueba con `deploy/restaurar.sh`: OK, 9 migraciones en el dump, sobre una base todavía sin cuentas
 - [ ] Flujo entero desde un móvil con datos
-- [ ] Fecha, quién lo hizo y qué falló la primera vez, aquí
+- [x] 2026-12-08, Rene López con Claude Code. Primero `974158a`, la rama de RGM-14, como prueba; después `main` en `33224ed`, con las migraciones hasta la `0010`. El despliegue no falló. Antes de lanzarlo salieron cuatro cosas: el 3000 estaba ocupado (`WEB_PORT=3100`); `preparar-vps.sh` no se puede usar en un VPS compartido; el túnel no tenía ingress (`TUNNEL_URL`); y el `prune` de imágenes era de todo el servidor (ahora solo de este proyecto)

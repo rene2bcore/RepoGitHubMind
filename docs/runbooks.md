@@ -199,11 +199,11 @@ Después se rellenan `readme.md` y `prompts.md` de LIDR desde `producto/docs/` y
 
 ## 7 · Despliegue y producción
 
-Procedimiento, vuelta atrás y checklist en [`deployment-hostinger.md`](deployment-hostinger.md); la demo por túnel desde la máquina de desarrollo, en [`deployment-local.md`](deployment-local.md). El primer despliegue fue el 2026-12-08, a mano por SSH con `deploy/desplegar.sh`: el workflow `Desplegar en el VPS` todavía no sirve en ese servidor, que comparte con otras aplicaciones y donde no existe el usuario `rgm` que el workflow espera.
+Procedimiento, vuelta atrás y checklist en [`deployment-hostinger.md`](deployment-hostinger.md); la demo por túnel desde la máquina de desarrollo, en [`deployment-local.md`](deployment-local.md). El primer despliegue fue el 2026-12-08, a mano por SSH con `deploy/desplegar.sh`: el workflow `Desplegar en el VPS` todavía no sirve en ese servidor, que comparte con otras aplicaciones y donde no existe el usuario `rgm` que el workflow espera. Cómo se despliega ahí, en la sección [«VPS compartido»](deployment-hostinger.md#vps-compartido) de la guía.
 
 ### Producción no responde
 
-En el VPS, desde la carpeta del código. La primera fila de la tabla salió al preparar el primer despliegue; las demás son lo que el código hace en cada caso.
+En el VPS, desde `~/repogithubmind`. La primera fila de la tabla salió al preparar el primer despliegue; las demás son lo que el código hace en cada caso.
 
 ```bash
 curl -sS https://githubmind.2bcores.com/api/health/ready      # {"status":"ok","database":"ok"} o un 503 sin detalle
@@ -218,7 +218,7 @@ docker compose -f docker/docker-compose.prod.yml --env-file docker/.env logs --t
 | La web responde y nada se analiza ni se actualiza | El worker está caído, o la IA o el token de GitHub apagados | La primera línea del log del worker dice si la IA está activa y si el refresco está encendido o por qué no  |
 | Un `500` en una ruta                              | Una excepción que el manejador único cubrió (ADR-0004)      | El log de `web` lleva `[<id de petición>] MÉTODO ruta` y el error sin los parámetros de la consulta         |
 
-**No ejecutado nunca** en producción: la vuelta atrás, `deploy/desplegar.sh <commit>`, que hace un backup y vuelve a levantar ese commit.
+**No ejecutado nunca** en producción: la vuelta atrás, `APP_DIR=$HOME/repogithubmind deploy/desplegar.sh <commit>`, que hace un backup y vuelve a levantar ese commit.
 
 ### Backups
 
