@@ -1,0 +1,40 @@
+name: Monitor de producción
+
+# El monitor de disponibilidad de docs/slo/monitor-uptime.md, sin cuentas
+# nuevas: cada 15 minutos pregunta a /api/health/ready por el mismo camino que
+# una persona (DNS, Cloudflare, túnel, web, base). Un sondeo malo deja el run
+# en rojo, y GitHub avisa por correo a quien cambió por última vez el
+# `schedule` de este fichero. Sin secretos y sin permisos: solo sale a la red.
+#
+# GitHub puede retrasar unos minutos una ejecución programada, y la desactiva
+# en un repositorio público tras 60 días sin actividad: docs/runbooks.md §8.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: monitor-produccion
+  cancel-in-progress: false
+
+jobs:
+  sondeo:
+    name: githubmind.2bcores.com responde con la base
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: GET /api/health/ready
+        env:
+          URL: https://githubmind.2bcores.com/api/health/ready
+        run: |
+          # Un 200 sin la base detrás no cuenta como disponible: además del
+          # código, el cuerpo tiene que decir que la base respondió.
+          respuesta=$(curl -fsS --retry 2 --max-time 20 "$URL")
+          echo "$respuesta"
+          if [[ "$respuesta" != *'"database":"ok"'* ]]; then
+            echo "::error::$URL respondió sin \"database\":\"ok\""
+            exit 1
+          fi

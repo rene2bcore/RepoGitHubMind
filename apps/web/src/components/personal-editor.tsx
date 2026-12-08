@@ -44,7 +44,7 @@ export function PersonalEditor({ id, personal: initial }: { id: string; personal
     <form method="post" onSubmit={save} className="flex flex-col gap-3" aria-label="Mis datos">
       <PersonalControls id={id} personal={personal} onChange={setPersonal} />
       <fieldset className="flex items-center gap-1">
-        <legend className="mb-1 text-sm font-medium">Rating</legend>
+        <legend className="mb-1 text-sm font-medium">Puntuación</legend>
         {[1, 2, 3, 4, 5].map((n) => (
           <button
             key={n}

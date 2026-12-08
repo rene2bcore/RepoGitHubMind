@@ -231,7 +231,7 @@ docker compose -f docker/docker-compose.prod.yml --env-file docker/.env logs --t
 Sin rotación de guardia: el responsable es el autor, y este documento el punto de partida. Lo que existe:
 
 - `GET /api/health`, sin tocar la base, que usa el healthcheck de la imagen web; y `GET /api/health/ready`, con ella, que exigen `deploy/desplegar.sh` y el job `imagenes` de CI.
-- Los dos objetivos de servicio, disponibilidad y latencia de la búsqueda, con su presupuesto de errores, en [`slo/`](slo/README.md). El monitor externo de disponibilidad está decidido en [`slo/monitor-uptime.md`](slo/monitor-uptime.md) y lo da de alta el autor; hasta entonces nadie avisa de una caída.
+- Los dos objetivos de servicio, disponibilidad y latencia de la búsqueda, con su presupuesto de errores, en [`slo/`](slo/README.md). El monitor externo de disponibilidad es el workflow `Monitor de producción` (`.github/workflows/monitor-produccion.yml`): cada 15 minutos pide `/api/health/ready` desde GitHub y exige `"database":"ok"`; un sondeo malo deja el run en rojo y GitHub avisa por correo a quien cambió por última vez su `schedule`. Sin cuentas ni secretos. Qué hacer con el aviso, cómo se mide el SLI y qué puede apagarlo (60 días sin actividad en el repositorio), en [`slo/monitor-uptime.md`](slo/monitor-uptime.md).
 - Logs: la web escribe cada `500` con su id de petición; el worker, cada trabajo con su tipo y su resultado. Ninguno lleva los parámetros de una consulta (`paraElLog`).
 - Trazas de OpenTelemetry, que solo salen con `OTEL_EXPORTER_OTLP_ENDPOINT`. En producción no hay collector, así que la latencia de la búsqueda está definida pero sin medir.
 - `ai_usage`: cada llamada a la IA con sus tokens, su coste estimado y si falló.

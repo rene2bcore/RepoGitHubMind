@@ -12,7 +12,7 @@ El despliegue condiciona los números: un solo VPS, sin réplica, y despliegues 
 | **Sondeo correcto**        | `GET https://<dominio>/api/health/ready` responde 200 y el cuerpo contiene `"database":"ok"`                                                                                       |
 | **Desde dónde**            | Desde fuera, por Cloudflare Tunnel: recorre el mismo camino que una persona (DNS, túnel, web, base). La configuración del monitor está en [`monitor-uptime.md`](monitor-uptime.md) |
 | **SLO**                    | **99,5 %** en 30 días móviles                                                                                                                                                      |
-| **Presupuesto de errores** | 0,5 %: **216 minutos** en 30 días. Con un sondeo cada 5 minutos, 43 de 8.640 sondeos                                                                                               |
+| **Presupuesto de errores** | 0,5 %: **216 minutos** en 30 días. Con un sondeo cada 15 minutos, 14 de 2.880 sondeos                                                                                              |
 
 `/api/health/ready` y no `/api/health`, porque una web que responde sin llegar a la base no sirve a nadie. El healthcheck del contenedor usa `/api/health` a propósito: una base lenta no debe reiniciar la web.
 
@@ -43,10 +43,11 @@ El burn rate es a qué velocidad se gasta el presupuesto: 1 lo agota justo en 30
 
 ### Disponibilidad, con lo que da el monitor gratuito
 
-Un monitor de uptime gratuito no calcula burn rates: avisa cuando un sondeo falla. Con un sondeo cada 5 minutos y un SLO del 99,5 %:
+El monitor ([`monitor-uptime.md`](monitor-uptime.md)) no calcula burn rates: avisa cuando un sondeo falla. Con un sondeo cada 15 minutos y un SLO del 99,5 %:
 
-- **Urgente.** 14,4 × 0,5 % = 7,2 % de sondeos malos en 1 h, y una hora tiene 12 sondeos. Un solo sondeo malo confirmado ya supera ese umbral. El aviso de caída del monitor es, por tanto, el aviso urgente.
-- **Ticket y revisión.** 6 × 0,5 % = 3 % en 6 h son 3 sondeos malos de 72, y el monitor no lo expresa. Se cubre mirando cada semana el porcentaje de uptime de 7 y 30 días del monitor contra el 99,5 %.
+- **Urgente.** 14,4 × 0,5 % = 7,2 % de sondeos malos en 1 h, y una hora tiene 4 sondeos. Un solo sondeo malo, el 25 %, ya supera ese umbral. El aviso de un run en rojo es, por tanto, el aviso urgente.
+- **Ticket.** 6 × 0,5 % = 3 % en 6 h es menos de un sondeo de 24: el aviso urgente ya lo cubre.
+- **Revisión.** Cada semana, la proporción de runs en verde de 7 y 30 días contra el 99,5 %, con el comando de [`monitor-uptime.md`](monitor-uptime.md), y que el workflow siga activo.
 
 ### Latencia, cuando haya trazas en producción
 

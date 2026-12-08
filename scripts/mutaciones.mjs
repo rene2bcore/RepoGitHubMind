@@ -1060,6 +1060,26 @@ const CATALOGO = [
       [pruebas('apps/worker/tests/cola'), 'esperar la ventana de GitHub no gasta intentos'],
     ],
   },
+  // Revisión de las capturas de producción (2026-12-08).
+  {
+    id: 'etiqueta-puntuacion',
+    que: 'la puntuación personal del detalle vuelve a llamarse «Rating»',
+    fichero: 'apps/web/src/components/personal-editor.tsx',
+    cambios: [['>Puntuación</legend>', '>Rating</legend>']],
+    muerden: [
+      [
+        PLAYWRIGHT,
+        'la puntuación personal se llama Puntuación en el detalle, la tarjeta y el orden',
+      ],
+    ],
+  },
+  {
+    id: 'tarjeta-movil',
+    que: 'en móvil, el relleno de las tarjetas vuelve a ser mayor que el margen de la página',
+    fichero: 'apps/web/src/components/ui/card.tsx',
+    cambios: [['bg-card p-4 shadow-sm sm:p-6', 'bg-card p-6 shadow-sm']],
+    muerden: [[PLAYWRIGHT, 'pantallas clave · light · 375']],
+  },
 ]
 
 // ---------------------------------------------------------------------------

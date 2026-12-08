@@ -302,7 +302,7 @@ function SearchResultCard({ item }: { item: SearchResult }) {
   const r = item.repository
   const name = `${r.owner} / ${r.name}`
   return (
-    <Card className="flex flex-col gap-1.5 p-4" data-testid="search-result">
+    <Card className="flex flex-col gap-1.5" data-testid="search-result">
       <p className="text-sm">
         {item.id ? (
           <Link

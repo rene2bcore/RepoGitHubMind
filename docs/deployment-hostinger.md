@@ -77,6 +77,8 @@ Obligatorios antes de considerar producción real (maestro §85). Llegan con RGM
 
 Logs de `web` y `worker` con `docker compose logs`, errores 5xx con id de petición en el log de `web` (ADR-0004), trabajos del worker con su resultado, `ai_usage` con H4. Sin infraestructura pesada.
 
+Disponibilidad: el workflow `Monitor de producción` (`.github/workflows/monitor-produccion.yml`) pide `https://githubmind.2bcores.com/api/health/ready` cada 15 minutos desde GitHub, sin entrar en el VPS ni abrir puertos, y queda en rojo si no responde 2xx con `"database":"ok"`. El aviso es el correo de GitHub de un run fallido. Detalle en [`slo/monitor-uptime.md`](slo/monitor-uptime.md).
+
 ## Checklist del primer despliegue (RGM-14)
 
 - [ ] VPS Ubuntu 24.04 con clave SSH, usuario de despliegue sin root, SSH sin contraseña, firewall con solo el 22, actualizaciones automáticas. No aplica en el VPS compartido: es de quien lo administra

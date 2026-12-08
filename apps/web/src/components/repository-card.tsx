@@ -99,7 +99,7 @@ export function RepositoryCard({ item }: { item: UserRepository }) {
   const analysisNote = ANALYSIS_LABELS[r.analysis.status]
   const maturity = r.analysis.status === 'COMPLETED' ? r.analysis.maturity : null
   return (
-    <Card className="flex flex-col gap-2 p-4" data-testid="repository-card">
+    <Card className="flex flex-col gap-2" data-testid="repository-card">
       <div className="flex items-start justify-between gap-2">
         <Link
           href={`/repositories/${item.id}`}
@@ -110,7 +110,7 @@ export function RepositoryCard({ item }: { item: UserRepository }) {
         {personal.rating ? (
           <span
             className="shrink-0 text-xs text-muted"
-            aria-label={`Rating ${personal.rating} de 5`}
+            aria-label={`Puntuación ${personal.rating} de 5`}
           >
             {'★'.repeat(personal.rating)}
           </span>
