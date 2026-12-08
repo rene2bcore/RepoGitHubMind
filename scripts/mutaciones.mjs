@@ -486,11 +486,17 @@ const CATALOGO = [
   },
   {
     // Revisión adversarial del bloque 1: la excepción de cross-spawn prometía
-    // una fecha que nada vigilaba.
+    // una fecha que nada vigilaba. Ya no hay ninguna: la mutación mete una
+    // sin comentario.
     id: 'pnpm-excepcion-sin-fecha',
-    que: 'una excepción a la edad mínima de pnpm se queda sin fecha',
+    que: 'una excepción a la edad mínima de pnpm entra sin fecha ni motivo',
     fichero: 'pnpm-workspace.yaml',
-    cambios: [['# - cross-spawn (hasta 2026-12-06):', '# - cross-spawn:']],
+    cambios: [
+      [
+        'minimumReleaseAge: 10080\n',
+        'minimumReleaseAge: 10080\nminimumReleaseAgeExclude:\n  - cross-spawn\n',
+      ],
+    ],
     muerden: [[VERIFICADOR, 'Toda excepción a la edad mínima de pnpm dice por qué y hasta cuándo']],
   },
   {

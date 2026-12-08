@@ -7,11 +7,7 @@ packages:
 # horas, y siete días es también el `cooldown` de Dependabot. No afecta a
 # `pnpm install --frozen-lockfile`, que solo instala lo que ya está en el
 # lockfile.
+# Una excepción va en `minimumReleaseAgeExclude` con un comentario
+# `- paquete (hasta AAAA-MM-DD): motivo`. Desde esa fecha
+# `scripts/verificar-docs.mjs` falla hasta que alguien la quite.
 minimumReleaseAge: 10080
-# Excepciones, cada una con `- paquete (hasta AAAA-MM-DD): motivo`. Desde esa
-# fecha `scripts/verificar-docs.mjs` falla hasta que alguien la quite.
-# - cross-spawn (hasta 2026-12-06): la única versión sin el aviso crítico de
-#   `pnpm audit` (CVE-2026-137199) es la 7.1.x, publicada desde el 2026-11-28
-#   por el mismo mantenedor que la 7.0.6. Ese día cumple siete días.
-minimumReleaseAgeExclude:
-  - cross-spawn

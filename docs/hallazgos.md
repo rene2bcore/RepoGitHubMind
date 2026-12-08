@@ -282,7 +282,7 @@ En `main`, `pnpm audit --audit-level=high` sale con 1: 4 críticos y 10 altos. T
 
 **Daño:** la web de producción corría `next` con tres avisos críticos, y el primer push a `main` saldría en rojo · **Radio:** 6 sitios: `apps/web/package.json`, `package.json`, `packages/ai/package.json`, `packages/shared/package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml` · **Reversibilidad:** sí · **Precedencia:** se debe en parte a H-12, que es por lo que los arreglos no llegaron solos
 
-**Estado:** Resuelto en `ci/s13-cadena-de-suministro` el 2026-12-01: `next` 16.4.6, `zod` 4.6.7, `vite` 8.3.x declarado en la raíz para que vitest no arrastre la 8.3.0, y el resto subido dentro de sus rangos. `pnpm audit --audit-level=high` sale con 0, con 5 moderados. Todo lo nuevo tiene al menos siete días (`minimumReleaseAge`) salvo `cross-spawn`, excepción declarada en `pnpm-workspace.yaml` porque la única versión arreglada es de hace tres.
+**Estado:** Resuelto en `ci/s13-cadena-de-suministro` el 2026-12-01: `next` 16.4.6, `zod` 4.6.7, `vite` 8.3.x declarado en la raíz para que vitest no arrastre la 8.3.0, y el resto subido dentro de sus rangos. `pnpm audit --audit-level=high` sale con 0, con 5 moderados. Todo lo nuevo tiene al menos siete días (`minimumReleaseAge`) salvo `cross-spawn`, excepción declarada en `pnpm-workspace.yaml` porque la única versión arreglada es de hace tres. La excepción se quitó el 2026-12-07, al caducar: la 7.1.2 del lockfile es del 2026-11-29.
 
 **Qué lo vigila:** `pnpm audit --audit-level=high` en el job `verificar`, y `scripts/escanear-imagenes.sh` en el job `imagenes` para lo que llega a la imagen.
 
