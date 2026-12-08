@@ -15,7 +15,8 @@ export type Job = typeof backgroundJobs.$inferSelect
  * `(type, repository_id)` mientras el trabajo está `QUEUED` o `PROCESSING`
  * hace que un segundo encolado del mismo trabajo no cree otra fila. La
  * sincronización de estrellas, sin repositorio, se deduplica por la cuenta del
- * `payload` mientras espera (H-32); el `on conflict` sin objetivo cubre los dos.
+ * `payload` mientras espera (H-32), y la importación masiva por la cuenta y el
+ * repositorio del `payload`; el `on conflict` sin objetivo cubre todos.
  */
 export async function enqueueJob(
   type: JobType,
@@ -23,12 +24,27 @@ export async function enqueueJob(
   payload: Record<string, unknown> = {},
   db: Pick<Database, 'insert'> = getDb(),
 ): Promise<{ enqueued: boolean }> {
+  return { enqueued: (await enqueueJobs(type, [{ repositoryId, payload }], db)) > 0 }
+}
+
+/**
+ * Varios trabajos del mismo tipo en una sola sentencia, con la misma
+ * idempotencia que `enqueueJob`.
+ *
+ * @returns cuántos entraron; los que ya esperaban no cuentan.
+ */
+export async function enqueueJobs(
+  type: JobType,
+  jobs: { repositoryId: string | null; payload: Record<string, unknown> }[],
+  db: Pick<Database, 'insert'> = getDb(),
+): Promise<number> {
+  if (!jobs.length) return 0
   const rows = await db
     .insert(backgroundJobs)
-    .values({ type, repositoryId, payload })
+    .values(jobs.map((job) => ({ type, ...job })))
     .onConflictDoNothing()
     .returning({ id: backgroundJobs.id })
-  return { enqueued: rows.length > 0 }
+  return rows.length
 }
 
 /**

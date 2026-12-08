@@ -16,18 +16,18 @@ El artefacto que dirige la implementación es el de este repositorio: los criter
 
 Épica **RGM-1** · Guardar y reencontrar repositorios de GitHub.
 
-| Historia                                                                                               | Clave | Qué resuelve                                                     | Prioridad   | Tickets                                              |
-| ------------------------------------------------------------------------------------------------------ | ----- | ---------------------------------------------------------------- | ----------- | ---------------------------------------------------- |
-| [**H1** · Cuentas y sesión](RGM-2-cuentas-y-sesion.md)                                                 | RGM-2 | Que la biblioteca sea mía y nadie más la vea                     | must-have   | **3** · RGM-9 datos, RGM-10 backend, RGM-11 frontend |
-| [**H2** · Guardar un repositorio por URL con metadata de GitHub](RGM-3-guardar-repositorio-por-url.md) | RGM-3 | Guardar cuesta pegar, y el repositorio existe una vez para todos | must-have   | -                                                    |
-| [**H3** · Mi biblioteca: estado, favorito, rating y notas](RGM-4-mi-biblioteca.md)                     | RGM-4 | Saber qué revisé, qué uso y qué descarté                         | must-have   | -                                                    |
-| [**H4** · Análisis de IA cacheado con proveedor reemplazable](RGM-5-analisis-ia.md)                    | RGM-5 | Entender para qué sirve sin abrir el README                      | must-have   | -                                                    |
-| [**H5** · Búsqueda híbrida en lenguaje natural](RGM-6-busqueda-hibrida.md)                             | RGM-6 | Encontrar lo guardado aunque no recuerde las palabras            | must-have   | -                                                    |
-| [**S1** · Importación masiva desde texto o `.txt`](RGM-7-importacion-masiva.md)                        | RGM-7 | Importar cientos de URLs de golpe                                | should-have | -                                                    |
-| [**S2** · Repositorios similares](RGM-8-repositorios-similares.md)                                     | RGM-8 | Descubrir alternativas sin buscar fuera                          | should-have | -                                                    |
-| [**D1** · Importar mis estrellas de GitHub](RGM-15-importar-estrellas.md)                              | -     | Que la biblioteca se llene con lo que ya marqué en GitHub        | should-have | -                                                    |
-| [**D2** · Refresco diario y estrellas ganadas](RGM-16-refresco-diario.md)                              | -     | Saber qué sigue vivo y qué crece sin abrir GitHub                | should-have | -                                                    |
-| [**D3** · Tendencias por temática y biblioteca agrupada](RGM-17-tendencias-por-tematica.md)            | -     | Enterarme de lo nuevo en mis temas sin buscarlo                  | should-have | -                                                    |
+| Historia                                                                                               | Clave | Qué resuelve                                                     | Prioridad   | Tickets                                               |
+| ------------------------------------------------------------------------------------------------------ | ----- | ---------------------------------------------------------------- | ----------- | ----------------------------------------------------- |
+| [**H1** · Cuentas y sesión](RGM-2-cuentas-y-sesion.md)                                                 | RGM-2 | Que la biblioteca sea mía y nadie más la vea                     | must-have   | **3** · RGM-9 datos, RGM-10 backend, RGM-11 frontend  |
+| [**H2** · Guardar un repositorio por URL con metadata de GitHub](RGM-3-guardar-repositorio-por-url.md) | RGM-3 | Guardar cuesta pegar, y el repositorio existe una vez para todos | must-have   | -                                                     |
+| [**H3** · Mi biblioteca: estado, favorito, rating y notas](RGM-4-mi-biblioteca.md)                     | RGM-4 | Saber qué revisé, qué uso y qué descarté                         | must-have   | -                                                     |
+| [**H4** · Análisis de IA cacheado con proveedor reemplazable](RGM-5-analisis-ia.md)                    | RGM-5 | Entender para qué sirve sin abrir el README                      | must-have   | -                                                     |
+| [**H5** · Búsqueda híbrida en lenguaje natural](RGM-6-busqueda-hibrida.md)                             | RGM-6 | Encontrar lo guardado aunque no recuerde las palabras            | must-have   | -                                                     |
+| [**S1** · Importación masiva desde texto pegado](RGM-7-importacion-masiva.md)                          | RGM-7 | Importar cientos de URLs de golpe                                | should-have | **3** · RGM-7a datos, RGM-7b backend, RGM-7c frontend |
+| [**S2** · Repositorios similares](RGM-8-repositorios-similares.md)                                     | RGM-8 | Descubrir alternativas sin buscar fuera                          | should-have | -                                                     |
+| [**D1** · Importar mis estrellas de GitHub](RGM-15-importar-estrellas.md)                              | -     | Que la biblioteca se llene con lo que ya marqué en GitHub        | should-have | -                                                     |
+| [**D2** · Refresco diario y estrellas ganadas](RGM-16-refresco-diario.md)                              | -     | Saber qué sigue vivo y qué crece sin abrir GitHub                | should-have | -                                                     |
+| [**D3** · Tendencias por temática y biblioteca agrupada](RGM-17-tendencias-por-tematica.md)            | -     | Enterarme de lo nuevo en mis temas sin buscarlo                  | should-have | -                                                     |
 
 D1 a D3 son R2 adelantado ([ADR-0014](../adr/0014-descubrimiento-adelantado-sin-oauth.md)): su clave `RGM-15` a `RGM-17` es la de la rama y el PR, sin ticket en el tablero.
 
@@ -73,7 +73,7 @@ Respeta a la vez prioridad de producto, dependencias y las fases del prompt maes
 | 4   | **H4** Análisis de IA     | final         | Phases 5 y 6. Da el resumen y las categorías                                                                         |
 | 5   | **H5** Búsqueda híbrida   | final         | Phase 7. Cierra la promesa central                                                                                   |
 | 6   | **S2** Similares          | final si cabe | Phase 8. Barata sobre H4 y H5                                                                                        |
-| 7   | **S1** Importación masiva | final si cabe | Phase 9. Exige cola visible y validación de uploads                                                                  |
+| 7   | **S1** Importación masiva | final         | Phase 9. Hecha el 2026-12-08 con el texto pegado; la subida de `.txt` queda aplazada                                 |
 | 8   | **D1** Mis estrellas      | final         | R2 adelantado por [ADR-0014](../adr/0014-descubrimiento-adelantado-sin-oauth.md), a petición del autor el 2026-12-02 |
 | 9   | **D2** Refresco diario    | final         | Sobre D1: da las instantáneas que D3 necesita para «+N estrellas»                                                    |
 | 10  | **D3** Tendencias         | final si cabe | Sobre D2 y la taxonomía de H4                                                                                        |

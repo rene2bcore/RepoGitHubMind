@@ -856,6 +856,161 @@ const CATALOGO = [
       [VERIFICADOR, 'El diagrama de data-model.md tiene las tablas y columnas del esquema'],
     ],
   },
+  {
+    id: 'RGM-7-puntuacion',
+    que: 'un enlace de un chat seguido de un punto o una exclamación vuelve a contar como inválido',
+    fichero: 'packages/shared/src/github-url.ts',
+    cambios: [["parseGitHubUrl(candidate.replace(/[.,;:!?]+$/, ''))", 'parseGitHubUrl(candidate)']],
+    muerden: [
+      [
+        pruebas('packages/shared/tests/import'),
+        'un enlace seguido de puntuación en un chat cuenta como repositorio',
+      ],
+    ],
+  },
+  {
+    id: 'RGM-7-reservadas',
+    que: 'github.com/topics/rag vuelve a contar como el repositorio topics/rag',
+    fichero: 'packages/shared/src/github-url.ts',
+    cambios: [['  if (RESERVED_OWNERS.has(owner)) throw new InvalidGitHubUrlError()\n', '']],
+    muerden: [
+      [
+        pruebas('packages/shared/tests/import'),
+        'una página de GitHub que no es un repositorio cuenta como inválida',
+      ],
+      [pruebas('packages/shared/tests/github-url'), 'rechaza https://github.com/topics/rag'],
+    ],
+  },
+  {
+    id: 'RGM-7-clasificar',
+    que: 'la vista previa vuelve a dar por nuevos los repositorios que ya están en la biblioteca',
+    fichero: 'packages/shared/src/import.ts',
+    cambios: [['fresh: refs.filter((ref) => !saved.has(ref.fullName)),', 'fresh: refs,']],
+    muerden: [
+      [
+        pruebas('packages/shared/tests/import'),
+        'reparte entre nuevos y ya guardados en el orden del texto',
+      ],
+    ],
+  },
+  {
+    id: 'RGM-7-texto-maximo',
+    que: 'el texto de una importación vuelve a no tener tamaño máximo',
+    fichero: 'packages/shared/src/schemas.ts',
+    cambios: [['.max(IMPORT_MAX_CHARS, `', '.max(Infinity, `']],
+    muerden: [
+      [
+        pruebas('packages/shared/tests/import'),
+        'el texto no puede ir vacío, pasar del límite ni llevar campos de más',
+      ],
+    ],
+  },
+  {
+    id: 'RGM-7-otra-cuenta',
+    que: 'la vista previa vuelve a dar por guardado lo que está en la biblioteca de otra cuenta',
+    fichero: 'apps/web/src/modules/imports/service.ts',
+    cambios: [['            eq(userRepositories.userId, userId),\n', '']],
+    muerden: [
+      [
+        pruebas('apps/web/tests/imports'),
+        'la vista previa reparte contra la biblioteca de la sesión',
+      ],
+    ],
+  },
+  {
+    id: 'RGM-7-progreso-ajeno',
+    que: 'el progreso de una importación vuelve a contar las importaciones de otras cuentas',
+    fichero: 'apps/web/src/modules/imports/service.ts',
+    cambios: [["        sql`${backgroundJobs.payload}->>'userId' = ${userId}`,\n", '']],
+    muerden: [
+      [pruebas('apps/web/tests/imports'), 'el progreso cuenta solo las importaciones de la sesión'],
+    ],
+  },
+  {
+    id: 'RGM-7-cuerpo',
+    que: 'la vista previa vuelve al límite general de 64 KB y rechaza un chat exportado',
+    fichero: 'apps/web/src/app/api/v1/imports/preview/route.ts',
+    cambios: [[', { maxBytes: IMPORT_MAX_BODY_BYTES })', ')']],
+    muerden: [[pruebas('apps/web/tests/imports'), 'un texto de más de 64 KB se acepta']],
+  },
+  {
+    id: 'RGM-7-maximo-repositorios',
+    que: 'una importación vuelve a aceptar cualquier número de repositorios',
+    fichero: 'apps/web/src/modules/imports/service.ts',
+    cambios: [['if (refs.length > IMPORT_MAX_REPOSITORIES) {', 'if (false) {']],
+    muerden: [
+      [
+        pruebas('apps/web/tests/imports'),
+        'más repositorios de los que admite una importación es 422 sobre text',
+      ],
+    ],
+  },
+  {
+    id: 'RGM-7-duplicados',
+    que: 'importar dos veces el mismo texto vuelve a fallar en vez de no duplicar',
+    fichero: 'packages/db/src/queue.ts',
+    cambios: [['    .onConflictDoNothing()\n', '']],
+    muerden: [
+      [
+        pruebas('apps/web/tests/imports'),
+        'importar encola solo los nuevos, con la cuenta de la sesión, y repetirlo no duplica',
+      ],
+    ],
+  },
+  {
+    id: 'RGM-7-limite',
+    que: 'la vista previa vuelve a no contar en el límite por cuenta',
+    fichero: 'apps/web/src/app/api/v1/imports/preview/route.ts',
+    cambios: [['  checkRateLimit(`import:${user.id}`)\n', '']],
+    muerden: [
+      [
+        pruebas('apps/web/tests/imports'),
+        'sin sesión es 401, y pasar el límite de la cuenta es 429',
+      ],
+    ],
+  },
+  {
+    id: 'RGM-7-conocido',
+    que: 'el worker vuelve a pedir a GitHub un repositorio que el sistema ya conoce',
+    fichero: 'apps/worker/src/import.ts',
+    cambios: [
+      ['let repositoryId = known?.id', 'let repositoryId = undefined as string | undefined'],
+    ],
+    muerden: [
+      [
+        pruebas('apps/worker/tests/importacion'),
+        'un repositorio que el sistema ya conoce entra en la biblioteca sin llamar a GitHub',
+      ],
+    ],
+  },
+  {
+    id: 'RGM-7-desconocido',
+    que: 'un repositorio que GitHub no conoce vuelve a fallar el trabajo y reintentarse',
+    fichero: 'apps/worker/src/import.ts',
+    cambios: [["      if (error instanceof RepositoryNotFoundError) return 'gone'\n", '']],
+    muerden: [
+      [
+        pruebas('apps/worker/tests/importacion'),
+        'un repositorio que GitHub no conoce termina sin tocar la biblioteca',
+      ],
+    ],
+  },
+  {
+    id: 'H-31-importar',
+    que: 'el texto de una importación enviado antes de hidratar vuelve a salir en la URL',
+    fichero: 'apps/web/src/components/import-view.tsx',
+    cambios: [['        method="post"\n        onSubmit={review}', '        onSubmit={review}']],
+    muerden: [
+      [PLAYWRIGHT, 'el texto de una importación enviado antes de hidratar no sale en la URL'],
+    ],
+  },
+  {
+    id: 'RGM-7-navegacion',
+    que: 'la pantalla de importar vuelve a no estar en la navegación',
+    fichero: 'apps/web/src/components/app-shell.tsx',
+    cambios: [["  { href: '/import', label: 'Importar', icon: ClipboardPaste },\n", '']],
+    muerden: [[PLAYWRIGHT, 'pegar un chat con enlaces, ver la vista previa e importar los nuevos']],
+  },
 ]
 
 // ---------------------------------------------------------------------------
