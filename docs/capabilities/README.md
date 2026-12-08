@@ -1,6 +1,6 @@
 # Capabilities
 
-Un README por capability, escrito **desde el código** cuando exista: qué rutas hay, qué acepta cada una, qué Server Actions expone, cómo se arranca y se prueba en local. Las reglas no se repiten aquí: viven en [`../specs/`](../specs/) y este README enlaza a cada una y dice dónde está implementada.
+Un README por capability, escrito **desde el código**: qué rutas hay, qué acepta cada una, cómo se arranca y se prueba en local. Las reglas no se repiten aquí: viven en [`../specs/`](../specs/) y este README enlaza a cada una y dice dónde está implementada.
 
 | Capability     | Spec                                                  | README                                                          | Estado             |
 | -------------- | ----------------------------------------------------- | --------------------------------------------------------------- | ------------------ |

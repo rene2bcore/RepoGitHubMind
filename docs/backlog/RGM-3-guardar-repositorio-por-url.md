@@ -65,7 +65,11 @@ _Motivo: el maestro §13 lo exige; el PRD lo recoge como RF-8 pero sin decir cu�
 
 ## Tickets
 
-Construida el 2026-09-14 en `feat/RGM-3-guardar-repositorio-por-url`, en las tres capas y en un solo PR (el ticket `RGM-3` no se descompuso en Jira: la historia cabía en un día).
+### RGM-3 · H2 · De punta a punta: pegar la URL y guardar el repositorio con su metadata de GitHub
+
+**Capas:** datos, backend, worker y frontend · `RGM-3` · **Criterios:** CA-1 a CA-8
+
+Construida el 2026-09-14 en `feat/RGM-3-guardar-repositorio-por-url`, en las tres capas y en un solo PR, el [#6](https://github.com/rene2bcore/RepoGitHubMind/pull/6). El ticket no se descompuso: la historia cabía en un día, que está por encima de la media jornada de techo. Es la primera mitad del núcleo; la segunda, analizar, es el ticket de [H4](RGM-5-analisis-ia.md#tickets), y el recorrido entero está en el [backlog](README.md#el-núcleo-de-punta-a-punta).
 
 **Datos.** `repositories`, `repository_analyses`, `user_repositories` y `background_jobs` en `packages/db/src/schema.ts`, migración `0001`. Cola con tabla propia ([ADR-0010](../adr/0010-cola-de-trabajos-en-postgresql.md), decidido).
 

@@ -857,6 +857,30 @@ const CATALOGO = [
     ],
   },
   {
+    id: 'H-37-arquitectura',
+    que: 'la arquitectura vuelve a leer los imports «una vez exista el código»',
+    fichero: 'docs/architecture.md',
+    cambios: [
+      [
+        'Las flechas son dependencias leídas de los imports, no llamadas',
+        'Las flechas son dependencias leídas de los imports una vez exista el código, no llamadas',
+      ],
+    ],
+    muerden: [[VERIFICADOR, 'Ningún documento vivo habla del código como si faltara']],
+  },
+  {
+    id: 'H-37-runbook',
+    que: 'el runbook vuelve a decir que no hay código',
+    fichero: 'docs/runbooks.md',
+    cambios: [
+      [
+        'Se borra solo `repogithubmind_test`, nunca la de desarrollo,',
+        'Todavía no hay código; se borra solo `repogithubmind_test`, nunca la de desarrollo,',
+      ],
+    ],
+    muerden: [[VERIFICADOR, 'Ningún documento vivo habla del código como si faltara']],
+  },
+  {
     id: 'RGM-7-puntuacion',
     que: 'un enlace de un chat seguido de un punto o una exclamación vuelve a contar como inválido',
     fichero: 'packages/shared/src/github-url.ts',

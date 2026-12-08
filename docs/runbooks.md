@@ -2,9 +2,9 @@
 
 > Qué hacer cuando algo se rompe, en el orden en que conviene hacerlo.
 >
-> Cada procedimiento sale de un incidente, y lo cita. Lo que no se ha ejecutado nunca va marcado como **no ejecutado nunca**: un runbook que finge producción donde no la hay es documentación desactualizada desde el primer día. A 2026-09-14 no hay código ([H-01](hallazgos.md)): lo que opera de verdad es CI, y es lo único descrito con procedimiento probado.
+> Cada procedimiento sale de un incidente, y lo cita. Lo que no se ha ejecutado nunca va marcado como **no ejecutado nunca**: un runbook que finge producción donde no la hay es documentación desactualizada desde el primer día. Producción corre desde el 2026-12-08 en https://githubmind.2bcores.com, en un VPS de Hostinger detrás de un Cloudflare Tunnel; lo que se ha hecho allí lleva su fecha.
 >
-> Escrito el 2026-09-14.
+> Escrito el 2026-09-14, cuando solo operaba CI. Repasado contra el código y producción el 2026-12-08 ([H-37](hallazgos.md)).
 
 ## Índice
 
@@ -16,14 +16,14 @@
 | Hay que renovar la credencial del revisor              | [4 · Rotar la credencial del revisor](#4--rotar-la-credencial-del-revisor) |
 | Un commit roto ya empujado, o rechazado por el hook    | [5 · Recuperación en git](#5--recuperación-en-git)                         |
 | Hay que llevar una entrega al fork académico           | [6 · Entrega al fork](#6--entrega-al-fork)                                 |
-| Se quiere desplegar                                    | [7 · Despliegue](#7--despliegue)                                           |
+| Se quiere desplegar, o producción no responde          | [7 · Despliegue y producción](#7--despliegue-y-producción)                 |
 | Monitoreo e incidentes                                 | [8 · Monitoreo y guardia](#8--monitoreo-y-guardia)                         |
 
 ---
 
 ## 1 · Entorno local
 
-**No ejecutado nunca**: no hay código. Lo que sigue es lo que el diseño exige.
+PostgreSQL se publica en `localhost:5434`, no en 5432: en la máquina de desarrollo 5432 y 5433 ya los usaban otros contenedores ([H-05](hallazgos.md)). Las URLs de `.env.example` y `.env.test` ya lo llevan.
 
 ### El backend no arranca: puerto 3000 ocupado
 
@@ -48,7 +48,12 @@ pnpm db:migrate && pnpm db:seed
 
 ### Las pruebas fallan de forma rara tras interrumpir una ejecución
 
-La base de pruebas puede haber quedado con tablas a medias. `pnpm db:reset:test` (cuando exista) o borrar solo `repogithubmind_test` y volver a migrar.
+La base de pruebas puede haber quedado con tablas a medias. Se borra solo `repogithubmind_test`, nunca la de desarrollo, y se vuelve a migrar:
+
+```bash
+docker exec rgm-postgres psql -U rgm -d repogithubmind -c 'DROP DATABASE repogithubmind_test' -c 'CREATE DATABASE repogithubmind_test'
+pnpm db:migrate:test
+```
 
 ### La web dice «No se pudo conectar»
 
@@ -66,9 +71,9 @@ gh run list -R rene2bcore/RepoGitHubMind -b <rama> -L 5
 gh run view <id> -R rene2bcore/RepoGitHubMind --log-failed
 ```
 
-### Hay código que verificar
+### `verificar` o `navegador` salen omitidos
 
-Hasta que exista `package.json`, los jobs `verificar` y `navegador` se omiten y el resumen lo dice. Es esperado ([H-01](hallazgos.md)). Si aparecen omitidos **después** de la Entrega 2, el job `codigo` no ve el `package.json`: mirar la ruta.
+El job `codigo` decide si el push trae código mirando si existe `package.json` en la raíz, y sin él omite los demás. La comprobación viene de la Entrega 1, cuando el repositorio era solo documentación ([H-01](hallazgos.md)); hoy `package.json` siempre está, así que un omitido quiere decir que el job `codigo` no lo encuentra: mirar la ruta.
 
 ### Lint, tipos, formato, auditoría y pruebas
 
@@ -192,12 +197,41 @@ Después se rellenan `readme.md` y `prompts.md` de LIDR desde `producto/docs/` y
 
 ---
 
-## 7 · Despliegue
+## 7 · Despliegue y producción
 
-Preparado en el código y probado en CI y en local; **no ejecutado todavía en el VPS** (RGM-14). Procedimiento, vuelta atrás y checklist en [`deployment-hostinger.md`](deployment-hostinger.md). Local y demo por túnel desde la máquina de desarrollo en [`deployment-local.md`](deployment-local.md).
+Procedimiento, vuelta atrás y checklist en [`deployment-hostinger.md`](deployment-hostinger.md); la demo por túnel desde la máquina de desarrollo, en [`deployment-local.md`](deployment-local.md). El primer despliegue fue el 2026-12-08, a mano por SSH con `deploy/desplegar.sh`: el workflow `Desplegar en el VPS` todavía no sirve en ese servidor, que comparte con otras aplicaciones y donde no existe el usuario `rgm` que el workflow espera. Cómo se despliega ahí, en la sección [«VPS compartido»](deployment-hostinger.md#vps-compartido) de la guía.
+
+### Producción no responde
+
+En el VPS, desde `~/repogithubmind`. La primera fila de la tabla salió al preparar el primer despliegue; las demás son lo que el código hace en cada caso.
+
+```bash
+curl -sS https://githubmind.2bcores.com/api/health/ready      # {"status":"ok","database":"ok"} o un 503 sin detalle
+docker compose -f docker/docker-compose.prod.yml --env-file docker/.env ps
+docker compose -f docker/docker-compose.prod.yml --env-file docker/.env logs --tail 100 web worker cloudflared
+```
+
+| Lo que se ve                                      | Qué pasó                                                    | Qué hacer                                                                                                   |
+| ------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `502` o `1033` de Cloudflare                      | El túnel no llega: `cloudflared` caído o sin ingress        | Los logs de `cloudflared`. Sin ingress manda el tráfico a `localhost:8080`; el compose le pasa `TUNNEL_URL` |
+| `503` en `/api/health/ready`                      | La web vive y no llega a la base                            | `ps` y los logs de `postgres`                                                                               |
+| La web responde y nada se analiza ni se actualiza | El worker está caído, o la IA o el token de GitHub apagados | La primera línea del log del worker dice si la IA está activa y si el refresco está encendido o por qué no  |
+| Un `500` en una ruta                              | Una excepción que el manejador único cubrió (ADR-0004)      | El log de `web` lleva `[<id de petición>] MÉTODO ruta` y el error sin los parámetros de la consulta         |
+
+**No ejecutado nunca** en producción: la vuelta atrás, `APP_DIR=$HOME/repogithubmind deploy/desplegar.sh <commit>`, que hace un backup y vuelve a levantar ese commit.
+
+### Backups
+
+`deploy/backup.sh` y `deploy/restaurar.sh`, ejecutados en el VPS el 2026-12-08 con OK. Frecuencia, retención y lo que falta en la sección «Backups» de [`deployment-hostinger.md`](deployment-hostinger.md). Un backup que no se ha restaurado nunca no es un backup.
 
 ---
 
 ## 8 · Monitoreo y guardia
 
-**No hay.** No hay producción que vigilar, ni alertas, ni rotación de guardia. Lo que hace las veces de monitoreo hoy es CI en cada push, y quien la mira es quien empuja. Lo que ya existe para cuando se despliegue: `GET /api/health` sin tocar la base y `GET /api/health/ready` con ella; lo que falta (maestro §50): logs estructurados con id de petición; logs de trabajos del worker; `ai_usage` y errores de GitHub; una persona responsable y este documento como punto de partida.
+Sin rotación de guardia: el responsable es el autor, y este documento el punto de partida. Lo que existe:
+
+- `GET /api/health`, sin tocar la base, que usa el healthcheck de la imagen web; y `GET /api/health/ready`, con ella, que exigen `deploy/desplegar.sh` y el job `imagenes` de CI.
+- Los dos objetivos de servicio, disponibilidad y latencia de la búsqueda, con su presupuesto de errores, en [`slo/`](slo/README.md). El monitor externo de disponibilidad está decidido en [`slo/monitor-uptime.md`](slo/monitor-uptime.md) y lo da de alta el autor; hasta entonces nadie avisa de una caída.
+- Logs: la web escribe cada `500` con su id de petición; el worker, cada trabajo con su tipo y su resultado. Ninguno lleva los parámetros de una consulta (`paraElLog`).
+- Trazas de OpenTelemetry, que solo salen con `OTEL_EXPORTER_OTLP_ENDPOINT`. En producción no hay collector, así que la latencia de la búsqueda está definida pero sin medir.
+- `ai_usage`: cada llamada a la IA con sus tokens, su coste estimado y si falló.
