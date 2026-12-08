@@ -45,7 +45,11 @@ export function ok<T>(data: T, init: ResponseInit = {}): Response {
   return Response.json({ data }, { status: 200, ...init })
 }
 
-/** El cuerpo más grande que acepta la API: el mayor real, notas de 4000 caracteres, cabe de sobra. */
+/**
+ * El cuerpo más grande que acepta la API por defecto: el mayor real, notas de
+ * 4000 caracteres, cabe de sobra. Una ruta que necesite más lo dice al leer
+ * el cuerpo, como la importación masiva.
+ */
 const MAX_CUERPO = 64 * 1024
 
 /**
@@ -55,11 +59,13 @@ const MAX_CUERPO = 64 * 1024
  * sitio puede mandar `text/plain` con un cuerpo que es JSON válido, y la
  * cookie `SameSite=Lax` no lo para en el acceso, que no necesita cookie. Un
  * `application/json` entre orígenes exige una petición previa CORS que esta
- * API no autoriza. Y con más de 64 KB se corta antes de leerlo entero (H-21).
+ * API no autoriza. Y con más de `maxBytes` (64 KB salvo que la ruta diga otra
+ * cosa) se corta antes de leerlo entero (H-21).
  */
 export async function parseBody<S extends z.ZodType>(
   req: Request,
   schema: S,
+  { maxBytes = MAX_CUERPO }: { maxBytes?: number } = {},
 ): Promise<z.output<S>> {
   const tipo = req.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase()
   if (tipo !== 'application/json') {
@@ -68,7 +74,7 @@ export async function parseBody<S extends z.ZodType>(
     ])
   }
   let raw: unknown
-  const texto = await leerCuerpo(req)
+  const texto = await leerCuerpo(req, maxBytes)
   try {
     raw = JSON.parse(texto)
   } catch {
@@ -81,14 +87,14 @@ export async function parseBody<S extends z.ZodType>(
   return result.data
 }
 
-const cuerpoGrande = () =>
+const cuerpoGrande = (max: number) =>
   new ValidationError([
-    { field: '_', rule: 'tamano', message: 'El cuerpo no puede pasar de 64 KB' },
+    { field: '_', rule: 'tamano', message: `El cuerpo no puede pasar de ${max / 1024} KB` },
   ])
 
 /** Lee el cuerpo por trozos y corta en cuanto pasa del tope, sin fiarse de `Content-Length`. */
-async function leerCuerpo(req: Request): Promise<string> {
-  if (Number(req.headers.get('content-length') ?? 0) > MAX_CUERPO) throw cuerpoGrande()
+async function leerCuerpo(req: Request, max: number): Promise<string> {
+  if (Number(req.headers.get('content-length') ?? 0) > max) throw cuerpoGrande(max)
   if (!req.body) return ''
   const lector = req.body.getReader()
   const trozos: Uint8Array[] = []
@@ -97,9 +103,9 @@ async function leerCuerpo(req: Request): Promise<string> {
     const { done, value } = await lector.read()
     if (done) break
     total += value.byteLength
-    if (total > MAX_CUERPO) {
+    if (total > max) {
       await lector.cancel()
-      throw cuerpoGrande()
+      throw cuerpoGrande(max)
     }
     trozos.push(value)
   }

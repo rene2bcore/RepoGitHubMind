@@ -2,6 +2,10 @@ import type {
   AnalysisRequestBody,
   GitHubConnection,
   GitHubConnectionBody,
+  ImportBody,
+  ImportPreview,
+  ImportProgress,
+  ImportResult,
   ListMeta,
   LoginBody,
   PersonalUpdateBody,
@@ -142,4 +146,13 @@ export const api = {
   disconnectGitHub: async () => {
     await requestFull<null>('/api/v1/github-connection', { method: 'DELETE' })
   },
+  previewImport: (body: ImportBody) =>
+    request<ImportPreview>('/api/v1/imports/preview', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  /** 202: los nuevos quedan en cola. */
+  startImport: (body: ImportBody) =>
+    request<ImportResult>('/api/v1/imports', { method: 'POST', body: JSON.stringify(body) }),
+  importProgress: () => request<ImportProgress>('/api/v1/imports'),
 }

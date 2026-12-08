@@ -32,6 +32,8 @@ describe('parseGitHubUrl', () => {
     'https://github.com.evil.com/owner/repo',
     'no es una url',
     'https://github.com/-bad/repo',
+    'https://github.com/topics/rag',
+    'https://github.com/orgs/langchain-ai',
   ])('rechaza %s con InvalidGitHubUrlError', (input) => {
     expect(() => parseGitHubUrl(input)).toThrow(InvalidGitHubUrlError)
   })

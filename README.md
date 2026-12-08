@@ -55,15 +55,15 @@ Diagramas C4 y el detalle por módulo: [`docs/architecture.md`](docs/architectur
 
 Vertical académica de MVP-R1. Lo que MVP-R1 incluye y esta vertical no, en [`docs/roadmap.md`](docs/roadmap.md).
 
-| Historia                                                                                                        | Clave | Prioridad   | Estado                                                                                      |
-| --------------------------------------------------------------------------------------------------------------- | ----- | ----------- | ------------------------------------------------------------------------------------------- |
-| [H1 · Cuentas y sesión](docs/backlog/RGM-2-cuentas-y-sesion.md)                                                 | RGM-2 | must-have   | Construida en la Entrega 2 (RGM-9 datos, RGM-10a registro, RGM-10b acceso, RGM-11 frontend) |
-| [H2 · Guardar un repositorio por URL con metadata de GitHub](docs/backlog/RGM-3-guardar-repositorio-por-url.md) | RGM-3 | must-have   | Construida en la Entrega 2                                                                  |
-| [H3 · Mi biblioteca: estado, favorito, rating y notas](docs/backlog/RGM-4-mi-biblioteca.md)                     | RGM-4 | must-have   | Construida en la Entrega 2                                                                  |
-| [H4 · Análisis de IA cacheado con proveedor reemplazable](docs/backlog/RGM-5-analisis-ia.md)                    | RGM-5 | must-have   | Construida para la Entrega final (PR #12)                                                   |
-| [H5 · Búsqueda híbrida en lenguaje natural](docs/backlog/RGM-6-busqueda-hibrida.md)                             | RGM-6 | must-have   | En revisión                                                                                 |
-| [S1 · Importación masiva desde texto o `.txt`](docs/backlog/RGM-7-importacion-masiva.md)                        | RGM-7 | should-have | Por hacer                                                                                   |
-| [S2 · Repositorios similares](docs/backlog/RGM-8-repositorios-similares.md)                                     | RGM-8 | should-have | Por hacer                                                                                   |
+| Historia                                                                                                        | Clave | Prioridad   | Estado                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------- | ----- | ----------- | -------------------------------------------------------------------------------------------------------- |
+| [H1 · Cuentas y sesión](docs/backlog/RGM-2-cuentas-y-sesion.md)                                                 | RGM-2 | must-have   | Construida en la Entrega 2 (RGM-9 datos, RGM-10a registro, RGM-10b acceso, RGM-11 frontend)              |
+| [H2 · Guardar un repositorio por URL con metadata de GitHub](docs/backlog/RGM-3-guardar-repositorio-por-url.md) | RGM-3 | must-have   | Construida en la Entrega 2                                                                               |
+| [H3 · Mi biblioteca: estado, favorito, rating y notas](docs/backlog/RGM-4-mi-biblioteca.md)                     | RGM-4 | must-have   | Construida en la Entrega 2                                                                               |
+| [H4 · Análisis de IA cacheado con proveedor reemplazable](docs/backlog/RGM-5-analisis-ia.md)                    | RGM-5 | must-have   | Construida para la Entrega final (PR #12)                                                                |
+| [H5 · Búsqueda híbrida en lenguaje natural](docs/backlog/RGM-6-busqueda-hibrida.md)                             | RGM-6 | must-have   | Construida para la Entrega final (PR #13)                                                                |
+| [S1 · Importación masiva desde texto pegado](docs/backlog/RGM-7-importacion-masiva.md)                          | RGM-7 | should-have | Construida para la Entrega final (RGM-7a datos, RGM-7b backend, RGM-7c frontend); subir `.txt`, aplazado |
+| [S2 · Repositorios similares](docs/backlog/RGM-8-repositorios-similares.md)                                     | RGM-8 | should-have | Por hacer                                                                                                |
 
 El backlog completo, con la matriz de impacto y el orden: [`docs/backlog/README.md`](docs/backlog/README.md). Qué criterio tiene prueba y cuál no: [`docs/traceability.md`](docs/traceability.md).
 

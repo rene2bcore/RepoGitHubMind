@@ -79,14 +79,14 @@ C4Component
     System_Ext(ia, "Proveedor de IA", "")
 
     Container_Boundary(web, "Web") {
-        Component(pages, "Pantallas", "src/app y src/components", "login register library search repositories/[id]. Las de servidor leen de los servicios; las interacciones van por el cliente de la API")
+        Component(pages, "Pantallas", "src/app y src/components", "login register library search repositories/[id] import. Las de servidor leen de los servicios; las interacciones van por el cliente de la API")
         Component(api, "Cliente de la API", "src/lib/api.ts", "Unico punto de contacto del cliente con /api/v1. Desenvuelve data y traduce errors")
         Component(routes, "Route Handlers", "src/app/api/v1/**/route.ts", "Validan con Zod antes de resolver ids y devuelven data o errors")
         Component(http, "Manejador de errores", "src/lib/http.ts", "handle: forma unica de error, un 5xx nunca revela traza ni SQL (ADR-0004)")
         Component(session, "Sesion", "src/lib/session.ts", "Token opaco en sessions y cookie rgm_session (ADR-0013). getSessionUser es la unica fuente de identidad")
-        Component(ratelimit, "Rate limit", "src/lib/rate-limit.ts", "Registro, acceso, guardar, analisis, busqueda y conexion con GitHub")
+        Component(ratelimit, "Rate limit", "src/lib/rate-limit.ts", "Registro, acceso, guardar, analisis, busqueda, conexion con GitHub e importacion")
         Component(proxy, "Proxy", "src/proxy.ts y src/lib/csp.ts", "CSP con un nonce nuevo en cada pagina")
-        Component(services, "Servicios de aplicacion", "src/modules/*", "auth repositories search discovery. La logica de negocio vive aqui")
+        Component(services, "Servicios de aplicacion", "src/modules/*", "auth repositories search discovery imports. La logica de negocio vive aqui")
         Component(openapi, "Contrato", "src/openapi/document.ts", "Registra los esquemas Zod de las rutas. scripts/openapi.ts escribe docs/api/openapi.json")
         Component(pkgs, "Paquetes", "packages/github ai search db shared", "GitHubProvider, AIProvider, busqueda hibrida, esquema y cola, errores y esquemas Zod")
     }
@@ -118,8 +118,8 @@ C4Component
 
     Container_Boundary(worker, "Worker") {
         Component(loop, "Bucle", "src/index.ts", "Toma un trabajo tras otro. Cada 10 minutos programa el refresco, y cada hora purga las sesiones caducadas")
-        Component(jobs, "Manejadores", "src/jobs.ts", "Uno por tipo: ANALYZE_REPOSITORY GENERATE_EMBEDDING SYNC_GITHUB_STARS IMPORT_REPOSITORY REFRESH_REPOSITORY. Idempotentes")
-        Component(trabajos, "Trabajos", "src/analyze.ts embed.ts stars.ts refresh.ts", "Analisis, embeddings, estrellas e importacion, refresco diario y su programador")
+        Component(jobs, "Manejadores", "src/jobs.ts", "Uno por tipo: ANALYZE_REPOSITORY GENERATE_EMBEDDING SYNC_GITHUB_STARS IMPORT_REPOSITORY BULK_IMPORT REFRESH_REPOSITORY. Idempotentes")
+        Component(trabajos, "Trabajos", "src/analyze.ts embed.ts stars.ts import.ts refresh.ts", "Analisis, embeddings, estrellas, importacion de texto pegado, refresco diario y su programador")
         Component(queue, "Cola", "packages/db/src/queue.ts", "Tabla propia background_jobs tomada con FOR UPDATE SKIP LOCKED (ADR-0010). Reintentos con backoff. Sin Redis")
         Component(githubpkg, "packages/github", "GitHubProvider", "REST API con cabeceras de version y respeto al rate limit. Nunca expone el token")
         Component(aipkg, "packages/ai", "AIProvider y AIProviderRegistry", "Analisis y embeddings. Proveedor por variables AI_*. Salida validada con Zod. Registra ai_usage")
@@ -139,7 +139,7 @@ C4Component
     Rel(trabajos, db, "SQL")
 ```
 
-Quién encola qué, leído de las llamadas a `enqueueJob` y de `scheduleRefresh`: guardar por URL encola `ANALYZE_REPOSITORY` si el análisis en caché no vale ([ADR-0009](adr/0009-proveedor-de-ia-reemplazable.md)); conectar una cuenta de GitHub encola `SYNC_GITHUB_STARS`, que encola un `IMPORT_REPOSITORY` por estrella que el corpus no conocía, y cada uno pide su `ANALYZE_REPOSITORY` con la IA activa; el análisis completado encola `GENERATE_EMBEDDING`, y el refresco también cuando el repositorio cambió; y el programador encola `REFRESH_REPOSITORY` y las sincronizaciones del día. `BULK_IMPORT` está en el esquema y no tiene manejador.
+Quién encola qué, leído de las llamadas a `enqueueJob` y de `scheduleRefresh`: guardar por URL encola `ANALYZE_REPOSITORY` si el análisis en caché no vale ([ADR-0009](adr/0009-proveedor-de-ia-reemplazable.md)); conectar una cuenta de GitHub encola `SYNC_GITHUB_STARS`, que encola un `IMPORT_REPOSITORY` por estrella que el corpus no conocía, y cada uno pide su `ANALYZE_REPOSITORY` con la IA activa; el análisis completado encola `GENERATE_EMBEDDING`, y el refresco también cuando el repositorio cambió; el programador encola `REFRESH_REPOSITORY` y las sincronizaciones del día; e importar un texto pegado encola, con `enqueueJobs`, un `BULK_IMPORT` por repositorio nuevo, que pide a GitHub solo lo que el corpus no conocía y su `ANALYZE_REPOSITORY` con la IA activa.
 
 ## Estructura de ficheros
 

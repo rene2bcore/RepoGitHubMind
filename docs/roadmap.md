@@ -17,7 +17,7 @@ Las fases son las del §89 del maestro. Las historias, las de `docs/backlog/`.
 | 6                | Taxonomía                                            | Entrega final (como seed y mapeo)            | H4 · RGM-5 |
 | 7                | Búsqueda                                             | Entrega final                                | H5 · RGM-6 |
 | 8                | Repositorios similares                               | Entrega final si cabe (`PA-5`)               | S2 · RGM-8 |
-| 9                | Importación masiva `.txt`                            | Entrega final si cabe (`PA-5`)               | S1 · RGM-7 |
+| 9                | Importación masiva desde texto pegado                | Entrega final (hecha; subir `.txt`, después) | S1 · RGM-7 |
 | 10               | Cola y Update All                                    | Después del curso                            | -          |
 | 11               | PWA y offline                                        | Después del curso                            | -          |
 | 12               | Pulido, pruebas, seguridad                           | Continuo                                     | -          |
