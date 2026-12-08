@@ -82,7 +82,9 @@ export async function completeJob(id: string, db: Database = getDb()): Promise<v
  * Un fallo vuelve a la cola con backoff exponencial (30 s, 60 s, 120 s…)
  * hasta agotar `max_attempts`; después queda `FAILED` con el último error.
  * Con `retryAfter` (por ejemplo, la ventana de rate limit de GitHub) se
- * respeta esa fecha en vez del backoff. Un error con `retryable: false` (una
+ * respeta esa fecha en vez del backoff, y el intento no cuenta: el trabajo no
+ * falló, esperó. Sin eso, una importación grande sin token agotaba los tres
+ * intentos en tres ventanas (H-38). Un error con `retryable: false` (una
  * salida de IA que no validó dos veces, una clave rechazada) queda `FAILED`
  * al primer intento: repetirlo daría lo mismo y costaría otra vez.
  *
@@ -101,7 +103,8 @@ export async function failJob(
     error instanceof Error &&
     'retryable' in error &&
     (error as { retryable: unknown }).retryable === false
-  const exhausted = permanent || job.attempts >= job.maxAttempts
+  const waited = retryAfter !== undefined
+  const exhausted = permanent || (!waited && job.attempts >= job.maxAttempts)
   const backoffMs = 30_000 * 2 ** Math.max(0, job.attempts - 1)
   const runAfter = retryAfter ?? new Date(Date.now() + backoffMs)
   const processing = and(eq(backgroundJobs.id, job.id), eq(backgroundJobs.status, 'PROCESSING'))
@@ -113,7 +116,13 @@ export async function failJob(
   try {
     await db
       .update(backgroundJobs)
-      .set({ status: 'QUEUED', lastError: message, runAfter, updatedAt: new Date() })
+      .set({
+        status: 'QUEUED',
+        lastError: message,
+        runAfter,
+        updatedAt: new Date(),
+        ...(waited ? { attempts: sql`${backgroundJobs.attempts} - 1` } : {}),
+      })
       .where(processing)
     return 'requeued'
   } catch (requeueError) {

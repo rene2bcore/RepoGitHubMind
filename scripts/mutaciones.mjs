@@ -1011,6 +1011,31 @@ const CATALOGO = [
     cambios: [["  { href: '/import', label: 'Importar', icon: ClipboardPaste },\n", '']],
     muerden: [[PLAYWRIGHT, 'pegar un chat con enlaces, ver la vista previa e importar los nuevos']],
   },
+  {
+    id: 'H-38',
+    que: 'esperar la ventana de rate limit de GitHub vuelve a gastar un intento del trabajo',
+    fichero: 'packages/db/src/queue.ts',
+    cambios: [
+      [
+        'const exhausted = permanent || (!waited && job.attempts >= job.maxAttempts)',
+        'const exhausted = permanent || job.attempts >= job.maxAttempts',
+      ],
+    ],
+    muerden: [
+      [pruebas('apps/worker/tests/cola'), 'esperar la ventana de GitHub no gasta intentos'],
+    ],
+  },
+  {
+    id: 'H-38-devolver',
+    que: 'el trabajo que espera la ventana de GitHub vuelve a quedarse con el intento que sumó al tomarlo',
+    fichero: 'packages/db/src/queue.ts',
+    cambios: [
+      ['        ...(waited ? { attempts: sql`${backgroundJobs.attempts} - 1` } : {}),\n', ''],
+    ],
+    muerden: [
+      [pruebas('apps/worker/tests/cola'), 'esperar la ventana de GitHub no gasta intentos'],
+    ],
+  },
 ]
 
 // ---------------------------------------------------------------------------
