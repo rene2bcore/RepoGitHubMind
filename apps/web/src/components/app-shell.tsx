@@ -3,12 +3,13 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect } from 'react'
-import { Library, LogOut, Search } from 'lucide-react'
+import { ClipboardPaste, Library, LogOut, Search } from 'lucide-react'
 import { api, onUnauthorized } from '@/lib/api'
 
 const nav = [
   { href: '/library', label: 'Biblioteca', icon: Library },
   { href: '/search', label: 'Buscar', icon: Search },
+  { href: '/import', label: 'Importar', icon: ClipboardPaste },
 ] as const
 
 /**

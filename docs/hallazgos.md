@@ -62,6 +62,7 @@ La severidad no se escribe: es un criterio que quien escribe inventa. El orden e
 | H-35 | El diagrama del modelo de datos dibujaba un `background_jobs.user_id` que no existe                   | Resuelto · `fix/revision-d1-d2` 2026-12-07                            |
 | H-36 | Sin `deploy/backup.env`, el backup se queda en el VPS y el script sale bien                           | Abierto                                                               |
 | H-37 | Los documentos de diseño seguían diciendo que no había código, y dibujaban lo que no existe           | Resuelto · `docs/revision-lidr-documentacion` 2026-12-08              |
+| H-38 | Esperar la ventana de rate limit de GitHub gastaba un intento del trabajo                             | Resuelto · `feat/RGM-7-importacion-masiva` 2026-12-08                 |
 
 ## Plantilla de entrada
 
@@ -729,6 +730,22 @@ Los documentos se reescriben contra el código, cada caja con el fichero donde v
 **Estado:** Resuelto en `docs/revision-lidr-documentacion` el 2026-12-08.
 
 **Qué lo vigila:** la comprobación «Ningún documento vivo habla del código como si faltara» y las entradas `H-37-arquitectura` y `H-37-runbook` de `scripts/mutaciones.mjs`. Vigila las frases, no el dibujo: un diagrama que vuelva a nombrar un fichero que no existe no lo detecta nada.
+
+## H-38 · Esperar la ventana de rate limit de GitHub gastaba un intento del trabajo
+
+**Rama:** `main` · **Fecha:** 2026-12-08 · **Origen:** al escribir RGM-7, contando cuántas importaciones caben en la ventana de GitHub sin token
+
+`claimJob` suma un intento al tomar el trabajo y `failJob` lo da por agotado con `attempts >= max_attempts`, también cuando el error trae `retryAfter`: el trabajo no falló, esperó a que GitHub lo dejara pasar. `max_attempts` es 3. Sin `GITHUB_TOKEN`, GitHub da 60 peticiones por hora y cada repositorio nuevo gasta 4, así que caben 15 por ventana: de una importación de 100 repositorios desconocidos, unos 45 entran y el resto queda `FAILED` a la tercera ventana, sin que nadie lo haya pedido. Mientras el proveedor está bloqueado ni siquiera llama a GitHub: cada trabajo tomado gasta su intento contra `blockedUntil` sin red.
+
+**Cómo se verificó:** `apps/worker/tests/cola.test.ts` · «esperar la ventana de GitHub no gasta intentos», escrita antes del arreglo, salió en rojo: un trabajo con `max_attempts` 3 quedaba `FAILED` en la tercera ventana, y uno que ya había fallado dos veces, en la primera.
+
+**Reproducción:** `pnpm vitest run apps/worker/tests/cola` con `failJob` sin el trato de `retryAfter`.
+
+**Daño:** una importación grande sin token pierde la mayoría de sus repositorios, que hay que volver a importar a mano; lo mismo, en menor medida, cualquier trabajo que GitHub o la IA frenen tres veces · **Radio:** 1 sitio, `failJob`: `packages/db/src/queue.ts:107` y el `update` que reencola · **Reversibilidad:** sí; los trabajos que ya quedaron `FAILED` siguen así · **Precedencia:** ninguna
+
+**Estado:** Resuelto. Con `retryAfter`, `failJob` reencola sin dar el trabajo por agotado y devuelve el intento que `claimJob` sumó. Un trabajo que GitHub frena siempre espera ventana tras ventana sin coste: no llama hasta que pasa.
+
+**Qué lo vigila:** la prueba de arriba y las mutaciones `H-38` (agotar con `retryAfter`) y `H-38-devolver` (no devolver el intento) del catálogo.
 
 ## Procedimiento al cambiar de rama base
 

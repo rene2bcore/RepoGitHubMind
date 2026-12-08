@@ -15,7 +15,8 @@ export type Job = typeof backgroundJobs.$inferSelect
  * `(type, repository_id)` mientras el trabajo está `QUEUED` o `PROCESSING`
  * hace que un segundo encolado del mismo trabajo no cree otra fila. La
  * sincronización de estrellas, sin repositorio, se deduplica por la cuenta del
- * `payload` mientras espera (H-32); el `on conflict` sin objetivo cubre los dos.
+ * `payload` mientras espera (H-32), y la importación masiva por la cuenta y el
+ * repositorio del `payload`; el `on conflict` sin objetivo cubre todos.
  */
 export async function enqueueJob(
   type: JobType,
@@ -23,12 +24,27 @@ export async function enqueueJob(
   payload: Record<string, unknown> = {},
   db: Pick<Database, 'insert'> = getDb(),
 ): Promise<{ enqueued: boolean }> {
+  return { enqueued: (await enqueueJobs(type, [{ repositoryId, payload }], db)) > 0 }
+}
+
+/**
+ * Varios trabajos del mismo tipo en una sola sentencia, con la misma
+ * idempotencia que `enqueueJob`.
+ *
+ * @returns cuántos entraron; los que ya esperaban no cuentan.
+ */
+export async function enqueueJobs(
+  type: JobType,
+  jobs: { repositoryId: string | null; payload: Record<string, unknown> }[],
+  db: Pick<Database, 'insert'> = getDb(),
+): Promise<number> {
+  if (!jobs.length) return 0
   const rows = await db
     .insert(backgroundJobs)
-    .values({ type, repositoryId, payload })
+    .values(jobs.map((job) => ({ type, ...job })))
     .onConflictDoNothing()
     .returning({ id: backgroundJobs.id })
-  return { enqueued: rows.length > 0 }
+  return rows.length
 }
 
 /**
@@ -66,7 +82,9 @@ export async function completeJob(id: string, db: Database = getDb()): Promise<v
  * Un fallo vuelve a la cola con backoff exponencial (30 s, 60 s, 120 s…)
  * hasta agotar `max_attempts`; después queda `FAILED` con el último error.
  * Con `retryAfter` (por ejemplo, la ventana de rate limit de GitHub) se
- * respeta esa fecha en vez del backoff. Un error con `retryable: false` (una
+ * respeta esa fecha en vez del backoff, y el intento no cuenta: el trabajo no
+ * falló, esperó. Sin eso, una importación grande sin token agotaba los tres
+ * intentos en tres ventanas (H-38). Un error con `retryable: false` (una
  * salida de IA que no validó dos veces, una clave rechazada) queda `FAILED`
  * al primer intento: repetirlo daría lo mismo y costaría otra vez.
  *
@@ -85,7 +103,8 @@ export async function failJob(
     error instanceof Error &&
     'retryable' in error &&
     (error as { retryable: unknown }).retryable === false
-  const exhausted = permanent || job.attempts >= job.maxAttempts
+  const waited = retryAfter !== undefined
+  const exhausted = permanent || (!waited && job.attempts >= job.maxAttempts)
   const backoffMs = 30_000 * 2 ** Math.max(0, job.attempts - 1)
   const runAfter = retryAfter ?? new Date(Date.now() + backoffMs)
   const processing = and(eq(backgroundJobs.id, job.id), eq(backgroundJobs.status, 'PROCESSING'))
@@ -97,7 +116,13 @@ export async function failJob(
   try {
     await db
       .update(backgroundJobs)
-      .set({ status: 'QUEUED', lastError: message, runAfter, updatedAt: new Date() })
+      .set({
+        status: 'QUEUED',
+        lastError: message,
+        runAfter,
+        updatedAt: new Date(),
+        ...(waited ? { attempts: sql`${backgroundJobs.attempts} - 1` } : {}),
+      })
       .where(processing)
     return 'requeued'
   } catch (requeueError) {

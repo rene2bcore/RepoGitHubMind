@@ -4,6 +4,10 @@ import {
   analysisRequestSchema,
   githubConnectionBodySchema,
   githubConnectionSchema,
+  importBodySchema,
+  importPreviewSchema,
+  importProgressSchema,
+  importResultSchema,
   libraryQuerySchema,
   listMetaSchema,
   loginSchema,
@@ -296,6 +300,58 @@ export function buildDocument() {
       204: { description: 'Desconectado' },
       401: errorResponse('Sin sesión'),
       404: errorResponse('La cuenta no tenía conexión'),
+      500: errorResponse('Error interno del servidor'),
+    },
+  })
+
+  const importBody = registry.register('ImportBody', importBodySchema)
+  const importPreview = registry.register('ImportPreview', importPreviewSchema)
+  const importResult = registry.register('ImportResult', importResultSchema)
+  const importProgress = registry.register('ImportProgress', importProgressSchema)
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/imports/preview',
+    summary: 'Qué entraría en mi biblioteca de un texto pegado, sin importar nada',
+    description:
+      'Extrae del texto las URLs de repositorios de GitHub, normalizadas y sin duplicados, y las reparte entre nuevas y ya guardadas en la biblioteca de la cuenta de la sesión; cuenta aparte los enlaces a github.com que no son de un repositorio. No llama a GitHub ni encola nada. Cuerpo de hasta 1 MB.',
+    request: { body: { content: { 'application/json': { schema: importBody } } } },
+    responses: {
+      200: dataResponse('La vista previa', importPreview),
+      401: errorResponse('Sin sesión'),
+      422: errorResponse(
+        'Texto vacío o demasiado largo, más repositorios de los que admite una importación, o un campo desconocido',
+      ),
+      429: errorResponse('Demasiadas importaciones desde la cuenta'),
+      500: errorResponse('Error interno del servidor'),
+    },
+  })
+
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/imports',
+    summary: 'Importar los repositorios nuevos de un texto pegado',
+    description:
+      'Vuelve a clasificar el texto y encola un trabajo por cada repositorio que no está en la biblioteca de la cuenta: entran por la cola, de uno en uno, sin esperar, y cerrar la pantalla no los cancela. Un repositorio que ya esperaba en una importación anterior no se encola otra vez.',
+    request: { body: { content: { 'application/json': { schema: importBody } } } },
+    responses: {
+      202: dataResponse('Los nuevos, en cola', importResult),
+      401: errorResponse('Sin sesión'),
+      422: errorResponse(
+        'Texto vacío o demasiado largo, más repositorios de los que admite una importación, o un campo desconocido',
+      ),
+      429: errorResponse('Demasiadas importaciones desde la cuenta'),
+      500: errorResponse('Error interno del servidor'),
+    },
+  })
+
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/imports',
+    summary: 'Cuántos repositorios de mis importaciones quedan en la cola',
+    responses: {
+      200: dataResponse('Solo los de la cuenta de la sesión', importProgress),
+      401: errorResponse('Sin sesión'),
       500: errorResponse('Error interno del servidor'),
     },
   })
